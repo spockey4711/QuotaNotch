@@ -1,13 +1,11 @@
 //
 //  BoringNotchWindow.swift
-//  boringNotch
-//
-//  Created by Harsh Vardhan  Goswami  on 06/08/24.
+//  QuotaNotch
 //
 
 import Cocoa
 
-class BoringNotchWindow: NSPanel {
+final class BoringNotchWindow: NSPanel {
     override init(
         contentRect: NSRect,
         styleMask: NSWindow.StyleMask,
@@ -20,31 +18,25 @@ class BoringNotchWindow: NSPanel {
             backing: backing,
             defer: flag
         )
-        
+
         isFloatingPanel = true
         isOpaque = false
         titleVisibility = .hidden
         titlebarAppearsTransparent = true
         backgroundColor = .clear
         isMovable = false
-        
+        level = .mainMenu + 3
+        hasShadow = false
+        isReleasedWhenClosed = false
+        sharingType = .readWrite
         collectionBehavior = [
             .fullScreenAuxiliary,
             .stationary,
             .canJoinAllSpaces,
             .ignoresCycle,
         ]
-        
-        isReleasedWhenClosed = false
-        level = .mainMenu + 3
-        hasShadow = false
     }
-    
-    override var canBecomeKey: Bool {
-        false
-    }
-    
-    override var canBecomeMain: Bool {
-        false
-    }
+
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
 }

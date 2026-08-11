@@ -15,25 +15,27 @@ concurrency:
 
 jobs:
   build:
-    name: Build Boring Notch
-    strategy:
-      matrix:
-        platform:
-          - macOS
-        xcode:
-          - ^16
-        scheme:
-          - boringNotch
+    name: Build and test QuotaNotch
     runs-on: macos-latest
     steps:
-    - name: Code Checkout
-      uses: actions/checkout@v2
-    - uses: mxcl/xcodebuild@v3
-      with:
-        xcode: ${{ matrix.xcode }}
-        platform: ${{ matrix.platform }}
-        scheme: ${{ matrix.scheme }}
-        action: build
-        verbosity: xcpretty
-        upload-logs: always
-        configuration: release
+      - name: Code checkout
+        uses: actions/checkout@v4
+
+      - name: Run unit tests
+        run: |
+          xcodebuild \
+            -project QuotaNotch.xcodeproj \
+            -scheme QuotaNotchTests \
+            -destination 'platform=macOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            test
+
+      - name: Build release app
+        run: |
+          xcodebuild \
+            -project QuotaNotch.xcodeproj \
+            -scheme QuotaNotch \
+            -configuration Release \
+            -destination 'platform=macOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            build

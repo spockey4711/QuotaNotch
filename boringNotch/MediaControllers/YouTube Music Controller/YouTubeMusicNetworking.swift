@@ -12,7 +12,6 @@ final class YouTubeMusicHTTPClient: ObservableObject {
     private let session: URLSession
     private let baseURL: String
     private static let decoder = JSONDecoder()
-    private static let encoder = JSONEncoder()
     
     init(baseURL: String) {
         self.baseURL = baseURL
@@ -52,36 +51,15 @@ final class YouTubeMusicHTTPClient: ObservableObject {
         return try Self.decoder.decode(PlaybackResponse.self, from: data)
     }
 
-    // MARK: - Like / Favourites
-    struct LikeStateResponse: Decodable, Sendable {
-        let state: String?
-    }
-
-
-    func getLikeState(token: String) async throws -> LikeStateResponse {
-        let data = try await sendCommand(endpoint: "/like-state", method: "GET", token: token)
-        return try Self.decoder.decode(LikeStateResponse.self, from: data)
-    }
-
-    func toggleLike(token: String) async throws -> Data {
-        return try await sendCommand(endpoint: "/like", method: "POST", token: token)
-    }
-
-    func toggleDislike(token: String) async throws -> Data {
-        return try await sendCommand(endpoint: "/dislike", method: "POST", token: token)
-    }
-    
     // MARK: - Commands
     func sendCommand(
         endpoint: String,
         method: String = "POST",
-        body: (any Codable & Sendable)? = nil,
         token: String
     ) async throws -> Data {
         let request = try createAuthenticatedRequest(
             endpoint: "/api/v1\(endpoint)",
             method: method,
-            body: body,
             token: token
         )
         
@@ -95,7 +73,6 @@ final class YouTubeMusicHTTPClient: ObservableObject {
     private func createAuthenticatedRequest(
         endpoint: String,
         method: String,
-        body: (any Codable & Sendable)? = nil,
         token: String
     ) throws -> URLRequest {
         guard let url = URL(string: "\(baseURL)\(endpoint)") else {
@@ -105,12 +82,6 @@ final class YouTubeMusicHTTPClient: ObservableObject {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        
-        if let body = body {
-            request.httpBody = try Self.encoder.encode(body)
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        }
-        
         return request
     }
     

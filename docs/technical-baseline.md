@@ -4,7 +4,7 @@
 **Scope:** GitHub issue #1  
 **Status:** Approved implementation baseline
 
-This document pins the upstream versions and external contracts used for QuotaNotch V1. Later upgrades must update this document and rerun the validation steps before changing either minimum version.
+This document pins the upstream versions and external contracts used for QuotaNotch V1. Later upgrades must update this document and rerun the validation steps before changing either minimum version. The post-reduction dependency graph and license inventory are maintained separately in [`dependencies.md`](dependencies.md); the package inventory below records the original upstream baseline and its planned dispositions.
 
 ## Decisions
 
@@ -219,7 +219,7 @@ Primary sources:
 
 ### Spotify fallback
 
-The pinned Spotify controller uses AppleScript for both metadata and playback commands. The application already declares an Apple Events usage description and automation entitlement. QuotaNotch V1 will be non-sandboxed, but macOS Transparency, Consent, and Control still requires user consent before controlling Spotify.
+The pinned Spotify controller uses AppleScript for both metadata and playback commands. The application declares an Apple Events usage description. QuotaNotch V1 is non-sandboxed and has no app entitlement file, but macOS Transparency, Consent, and Control still requires user consent before controlling Spotify.
 
 The implementation must add a preflight explanation owned by QuotaNotch. It must not instantiate or query the Spotify AppleScript controller until Spotify is running and the generic adapter has failed. A declined permission must disable only Spotify fallback behavior.
 
@@ -277,9 +277,9 @@ Then verify previous, play/pause, and next manually from QuotaNotch after its pe
 
 ### Swift package baseline
 
-This is the complete package lock inventory at Boring Notch v2.7.3. "Candidate disposition" guides the reduction tickets and is not permission to remove a package before all call sites are gone.
+This is the complete package lock inventory at Boring Notch v2.7.3. The candidate dispositions record the original reduction plan; [`dependencies.md`](dependencies.md) owns the current inventory after cleanup.
 
-| Package | Version | License | Candidate disposition |
+| Package | Version | License | Original candidate disposition |
 | --- | ---: | --- | --- |
 | AsyncXPCConnection | 1.3.0 | BSD-3-Clause | Reassess after HUD and helper removal |
 | Defaults | 9.0.6 | MIT | Keep for retained preferences unless a simpler native seam replaces it |
@@ -312,7 +312,7 @@ Removal tickets must determine whether copied code from these projects still exi
 
 ### Embedded and repository binaries
 
-| Artifact | Architecture or type | V1 disposition |
+| Artifact | Architecture or type | Original V1 disposition |
 | --- | --- | --- |
 | MediaRemoteAdapter framework binary | Universal `arm64` and `x86_64` dynamic library | Keep and document BSD-3-Clause |
 | MediaRemoteAdapterTestClient | Universal `arm64` and `x86_64` executable | Keep for runtime health check and document BSD-3-Clause |
@@ -324,11 +324,11 @@ The CodexBar CLI is explicitly not part of this inventory because it remains a s
 
 ## Security consequences
 
-- The MediaRemote route uses a private Apple framework and an entitlement workaround through `/usr/bin/perl`.
+- The MediaRemote route uses a private Apple framework through the MediaRemoteAdapter workaround launched with `/usr/bin/perl`.
 - The Spotify route sends Apple Events and can trigger a macOS Automation consent prompt.
 - CodexBar can choose its own authenticated data source, but QuotaNotch itself performs no provider network or credential access.
 - QuotaNotch V1 remains non-sandboxed because it launches a user-selected external CLI, invokes the adapter, and supports AppleScript.
-- Every external process receives a fixed argument array, bounded output, a 30-second deadline where required, and no shell.
+- Every external process receives a fixed argument array and no shell. CodexBar queries must enforce the 30-second deadline and output-size limit defined above; the adapter health check has a 10-second timeout, while its media stream remains active until controller teardown.
 - Raw stdout exists only long enough to validate and project the accepted fields. Raw stderr is discarded and never persisted.
 
 ## Upgrade gates

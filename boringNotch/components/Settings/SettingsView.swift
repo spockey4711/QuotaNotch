@@ -5,16 +5,10 @@
 
 import Defaults
 import LaunchAtLogin
-import Sparkle
 import SwiftUI
 
 struct SettingsView: View {
     @State private var selectedTab = "General"
-    let updaterController: SPUStandardUpdaterController?
-
-    init(updaterController: SPUStandardUpdaterController? = nil) {
-        self.updaterController = updaterController
-    }
 
     var body: some View {
         NavigationSplitView {
@@ -32,7 +26,7 @@ struct SettingsView: View {
         } detail: {
             switch selectedTab {
             case "About":
-                About(updaterController: updaterController)
+                About()
             default:
                 GeneralSettings()
             }
@@ -170,8 +164,6 @@ struct GeneralSettings: View {
 }
 
 struct About: View {
-    let updaterController: SPUStandardUpdaterController?
-
     var body: some View {
         Form {
             Section {
@@ -192,11 +184,6 @@ struct About: View {
             Section("Version info") {
                 LabeledContent("Version", value: Bundle.main.releaseVersionNumber ?? "Unknown")
                 LabeledContent("Build", value: Bundle.main.buildVersionNumber ?? "Unknown")
-            }
-
-            if let updaterController {
-                UpdaterSettingsView(updater: updaterController.updater)
-                CheckForUpdatesView(updater: updaterController.updater)
             }
 
             Section {

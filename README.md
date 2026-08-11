@@ -17,7 +17,7 @@ QuotaNotch is a native macOS 14+ utility that combines compact media controls wi
 
 The application is designed to remain useful for media controls when the optional CodexBar CLI is not installed. It does not implement provider authentication, access provider credentials, or make its own provider network requests.
 
-The complete product requirements are documented in [`PRD.md`](PRD.md). The pinned upstream and integration contracts are documented in [`docs/technical-baseline.md`](docs/technical-baseline.md).
+The complete product requirements are documented in [`PRD.md`](PRD.md). The pinned upstream and integration contracts are documented in [`docs/technical-baseline.md`](docs/technical-baseline.md), and the current dependency, license, and runtime-capability inventory is in [`docs/dependencies.md`](docs/dependencies.md).
 
 ## Requirements
 
@@ -53,7 +53,18 @@ The complete product requirements are documented in [`PRD.md`](PRD.md). The pinn
      build
    ```
 
-For local development and launch, open `QuotaNotch.xcodeproj` in Xcode and select the `QuotaNotch` scheme. Configure your own development signing team if macOS permissions or embedded services require a signed build.
+Run the focused unit tests with:
+
+```bash
+xcodebuild \
+  -project QuotaNotch.xcodeproj \
+  -scheme QuotaNotchTests \
+  -destination 'platform=macOS' \
+  CODE_SIGNING_ALLOWED=NO \
+  test
+```
+
+For local development and launch, open `QuotaNotch.xcodeproj` in Xcode and select the `QuotaNotch` scheme. Configure your own development signing team if macOS permissions require a signed build.
 
 ## Upstream and attribution
 
