@@ -39,17 +39,7 @@ final class MusicManager: ObservableObject {
     @Published var animations: BoringAnimations = .init()
     @Published var avgColor: NSColor = .white
     @Published var bundleIdentifier: String? = nil
-    @Published var songDuration: TimeInterval = 0
-    @Published var elapsedTime: TimeInterval = 0
-    @Published var timestampDate: Date = .init()
-    @Published var playbackRate: Double = 1
-    @Published var isShuffled: Bool = false
-    @Published var repeatMode: RepeatMode = .off
-    @Published var volume: Double = 0.5
-    @Published var volumeControlSupported: Bool = true
     @Published var usingAppIconForArtwork: Bool = false
-    @Published var canFavoriteTrack: Bool = false
-    @Published var isFavoriteTrack: Bool = false
 
     private var artworkData: Data? = nil
 
@@ -165,8 +155,6 @@ final class MusicManager: ObservableObject {
         // Set new active controller
         activeController = controller
         
-        self.canFavoriteTrack = controller.supportsFavorite
-
         // Get current state from active controller
         forceUpdate()
     }
@@ -217,13 +205,6 @@ final class MusicManager: ObservableObject {
             }
         }
 
-        let timeChanged = state.currentTime != self.elapsedTime
-        let durationChanged = state.duration != self.songDuration
-        let playbackRateChanged = state.playbackRate != self.playbackRate
-        let shuffleChanged = state.isShuffled != self.isShuffled
-        let repeatModeChanged = state.repeatMode != self.repeatMode
-        let volumeChanged = state.volume != self.volume
-        
         if state.title != self.songTitle {
             self.songTitle = state.title
         }
@@ -236,86 +217,9 @@ final class MusicManager: ObservableObject {
             self.album = state.album
         }
 
-        if timeChanged {
-            self.elapsedTime = state.currentTime
-        }
-
-        if durationChanged {
-            self.songDuration = state.duration
-        }
-
-        if playbackRateChanged {
-            self.playbackRate = state.playbackRate
-        }
-        
-        if shuffleChanged {
-            self.isShuffled = state.isShuffled
-        }
-
         if state.bundleIdentifier != self.bundleIdentifier {
             self.bundleIdentifier = state.bundleIdentifier
-            // Update volume control support from active controller
-            self.volumeControlSupported = activeController?.supportsVolumeControl ?? false
         }
-
-        if repeatModeChanged {
-            self.repeatMode = state.repeatMode
-        }
-        if state.isFavorite != self.isFavoriteTrack {
-            self.isFavoriteTrack = state.isFavorite
-        }
-        
-        if volumeChanged {
-            self.volume = state.volume
-        }
-        
-        self.timestampDate = state.lastUpdated
-    }
-
-    func toggleFavoriteTrack() {
-        guard canFavoriteTrack else { return }
-        // Toggle based on current state
-        setFavorite(!isFavoriteTrack)
-    }
-
-    @MainActor
-    private func toggleAppleMusicFavorite() async {
-        let script = """
-        tell application \"Music\"
-            if it is running then
-                try
-                    set loved of current track to (not loved of current track)
-                    return loved of current track
-                on error
-                    return false
-                end try
-            else
-                return false
-            end if
-        end tell
-        """
-
-        if let result = try? await AppleScriptHelper.execute(script) {
-            let loved = result.booleanValue
-            self.isFavoriteTrack = loved
-            self.forceUpdate()
-        }
-    }
-
-    func setFavorite(_ favorite: Bool) {
-        guard canFavoriteTrack else { return }
-        guard let controller = activeController else { return }
-
-        Task { @MainActor in
-            await controller.setFavorite(favorite)
-            try? await Task.sleep(for: .milliseconds(150))
-            await controller.updatePlaybackInfo()
-        }
-    }
-
-    /// Placeholder dislike function
-    func dislikeCurrentTrack() {
-        setFavorite(false)
     }
 
     private func triggerFlipAnimation() {
@@ -373,15 +277,6 @@ final class MusicManager: ObservableObject {
         }
     }
 
-    // MARK: - Playback Position Estimation
-    public func estimatedPlaybackPosition(at date: Date = Date()) -> TimeInterval {
-        guard isPlaying else { return min(elapsedTime, songDuration) }
-
-        let timeDifference = date.timeIntervalSince(timestampDate)
-        let estimated = elapsedTime + (timeDifference * playbackRate)
-        return min(max(0, estimated), songDuration)
-    }
-
     func calculateAverageColor() {
         albumArt.averageColor { [weak self] color in
             DispatchQueue.main.async {
@@ -411,18 +306,6 @@ final class MusicManager: ObservableObject {
         }
     }
 
-    func toggleShuffle() {
-        Task {
-            await activeController?.toggleShuffle()
-        }
-    }
-
-    func toggleRepeat() {
-        Task {
-            await activeController?.toggleRepeat()
-        }
-    }
-    
     func togglePlay() {
         Task {
             await activeController?.togglePlay()
@@ -441,23 +324,6 @@ final class MusicManager: ObservableObject {
         }
     }
 
-    func seek(to position: TimeInterval) {
-        Task {
-            await activeController?.seek(to: position)
-        }
-    }
-    func skip(seconds: TimeInterval) {
-        let newPos = min(max(0, elapsedTime + seconds), songDuration)
-        seek(to: newPos)
-    }
-    
-    func setVolume(to level: Double) {
-        if let controller = activeController {
-            Task {
-                await controller.setVolume(level)
-            }
-        }
-    }
     func openMusicApp() {
         guard let bundleID = bundleIdentifier else {
             print("Error: appBundleIdentifier is nil")
@@ -487,35 +353,6 @@ final class MusicManager: ObservableObject {
                     await youtubeController.pollPlaybackState()
                 } else {
                     await self?.activeController?.updatePlaybackInfo()
-                }
-                // Sync volume after update
-                await self?.syncVolumeFromActiveApp()
-            }
-        }
-    }
-    
-    
-    func syncVolumeFromActiveApp() async {
-        guard let bundleID = bundleIdentifier, !bundleID.isEmpty else { return }
-        
-        var script: String?
-        if bundleID == "com.apple.Music" {
-            script = "tell application \"Music\" to get sound volume"
-        } else if bundleID == "com.spotify.client" {
-            script = "tell application \"Spotify\" to get sound volume"
-        } else {
-            // For unsupported apps, don't sync volume
-            return
-        }
-        
-        if let volumeScript = script,
-           let result = try? await AppleScriptHelper.execute(volumeScript) {
-            let volumeValue = result.int32Value
-            let currentVolume = Double(volumeValue) / 100.0
-            
-            await MainActor.run {
-                if abs(currentVolume - self.volume) > 0.01 {
-                    self.volume = currentVolume
                 }
             }
         }
