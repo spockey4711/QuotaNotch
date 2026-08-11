@@ -108,6 +108,7 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
         
         let pipeHandler = JSONLinesPipeHandler()
         process.standardOutput = await pipeHandler.getPipe()
+        process.standardError = FileHandle.nullDevice
         
         self.process = process
         self.pipeHandler = pipeHandler

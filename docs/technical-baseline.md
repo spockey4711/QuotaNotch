@@ -219,7 +219,7 @@ Primary sources:
 
 ### Spotify fallback
 
-The pinned Spotify controller uses AppleScript for both metadata and playback commands. The application already declares an Apple Events usage description and automation entitlement. QuotaNotch V1 will be non-sandboxed, but macOS Transparency, Consent, and Control still requires user consent before controlling Spotify.
+The pinned Spotify controller uses AppleScript for both metadata and playback commands. The application declares an Apple Events usage description. QuotaNotch V1 is non-sandboxed and has no app entitlement file, but macOS Transparency, Consent, and Control still requires user consent before controlling Spotify.
 
 The implementation must add a preflight explanation owned by QuotaNotch. It must not instantiate or query the Spotify AppleScript controller until Spotify is running and the generic adapter has failed. A declined permission must disable only Spotify fallback behavior.
 
@@ -324,11 +324,11 @@ The CodexBar CLI is explicitly not part of this inventory because it remains a s
 
 ## Security consequences
 
-- The MediaRemote route uses a private Apple framework and an entitlement workaround through `/usr/bin/perl`.
+- The MediaRemote route uses a private Apple framework through the MediaRemoteAdapter workaround launched with `/usr/bin/perl`.
 - The Spotify route sends Apple Events and can trigger a macOS Automation consent prompt.
 - CodexBar can choose its own authenticated data source, but QuotaNotch itself performs no provider network or credential access.
 - QuotaNotch V1 remains non-sandboxed because it launches a user-selected external CLI, invokes the adapter, and supports AppleScript.
-- Every external process receives a fixed argument array, bounded output, a 30-second deadline where required, and no shell.
+- Every external process receives a fixed argument array and no shell. CodexBar queries must enforce the 30-second deadline and output-size limit defined above; the adapter health check has a 10-second timeout, while its media stream remains active until controller teardown.
 - Raw stdout exists only long enough to validate and project the accepted fields. Raw stderr is discarded and never persisted.
 
 ## Upgrade gates

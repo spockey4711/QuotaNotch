@@ -27,6 +27,7 @@ final class MediaChecker: Sendable {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
         process.arguments = [scriptURL.path, frameworkPath, nowPlayingTestClientPath, "test"]
+        process.standardError = FileHandle.nullDevice
 
         do {
             try process.run()
