@@ -804,6 +804,21 @@ struct About: View {
         VStack {
             Form {
                 Section {
+                    HStack(spacing: 14) {
+                        Image("QuotaNotchIcon")
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                            .frame(width: 56, height: 56)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("QuotaNotch")
+                                .font(.title2.weight(.semibold))
+                            Text("Media controls and AI usage limits in the notch")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+
+                Section {
                     HStack {
                         Text("Release name")
                         Spacer()
@@ -831,40 +846,16 @@ struct About: View {
 
                 UpdaterSettingsView(updater: updaterController.updater)
 
-                HStack(spacing: 30) {
+                HStack(spacing: 36) {
                     Spacer(minLength: 0)
-                    Button {
-                        NSWorkspace.shared.open(sponsorPage)
-                    } label: {
-                        VStack(spacing: 5) {
-                            Image(systemName: "cup.and.saucer.fill")
-                                .imageScale(.large)
-                            Text("Support Us")
-                                .foregroundStyle(.white)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    Spacer(minLength: 0)
-                    Button {
-                        NSWorkspace.shared.open(productPage)
-                    } label: {
-                        VStack(spacing: 5) {
-                            Image("Github")
-                                .resizable()
-                                .aspectRatio(contentMode: .fit)
-                                .frame(width: 18)
-                            Text("GitHub")
-                                .foregroundStyle(.white)
-                        }
-                        .contentShape(Rectangle())
-                    }
+                    Link("QuotaNotch on GitHub", destination: productPage)
+                    Link("Boring Notch upstream", destination: upstreamPage)
                     Spacer(minLength: 0)
                 }
-                .buttonStyle(PlainButtonStyle())
             }
             VStack(spacing: 0) {
                 Divider()
-                Text("Made with 🫶🏻 by not so boring not.people")
+                Text("QuotaNotch is a GPLv3 fork based on Boring Notch")
                     .foregroundStyle(.secondary)
                     .padding(.top, 5)
                     .padding(.bottom, 7)

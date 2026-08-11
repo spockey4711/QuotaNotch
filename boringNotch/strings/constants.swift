@@ -7,7 +7,7 @@
 
 import Foundation
 
-let productPage = URL(string: "https://github.com/TheBoredTeam/boring.notch")!
-let sponsorPage = URL(string: "https://buymeacoffee.com/jfxh67wvfxq")!
+let productPage = URL(string: "https://github.com/spockey4711/QuotaNotch")!
+let upstreamPage = URL(string: "https://github.com/TheBoredTeam/boring.notch")!
 
 
