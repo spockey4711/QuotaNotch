@@ -2,7 +2,7 @@
 //  BoringHeader.swift
 //  boringNotch
 //
-//  Created by Harsh Vardhan  Goswami  on 04/08/24.
+//  Created by Harsh Vardhan Goswami on 04/08/24.
 //
 
 import Defaults
@@ -12,24 +12,18 @@ struct BoringHeader: View {
     @EnvironmentObject var vm: BoringViewModel
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var coordinator = BoringViewCoordinator.shared
-    @StateObject var tvm = ShelfStateViewModel.shared
+
     var body: some View {
         HStack(spacing: 0) {
-            HStack {
-                if (!tvm.isEmpty || coordinator.alwaysShowTabs) && Defaults[.boringShelf] {
-                    TabSelectionView()
-                } else if vm.notchState == .open {
-                    EmptyView()
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .opacity(vm.notchState == .closed ? 0 : 1)
-            .blur(radius: vm.notchState == .closed ? 20 : 0)
-            .zIndex(2)
+            Color.clear
+                .frame(maxWidth: .infinity)
 
             if vm.notchState == .open {
                 Rectangle()
-                    .fill(NSScreen.screen(withUUID: coordinator.selectedScreenUUID)?.safeAreaInsets.top ?? 0 > 0 ? .black : .clear)
+                    .fill(
+                        NSScreen.screen(withUUID: coordinator.selectedScreenUUID)?.safeAreaInsets.top ?? 0 > 0
+                            ? .black : .clear
+                    )
                     .frame(width: vm.closedNotchSize.width)
                     .mask {
                         NotchShape()
@@ -38,26 +32,10 @@ struct BoringHeader: View {
 
             HStack(spacing: 4) {
                 if vm.notchState == .open {
-                    if Defaults[.showMirror] {
-                        Button(action: {
-                            vm.toggleCameraPreview()
-                        }) {
-                            Capsule()
-                                .fill(.black)
-                                .frame(width: 30, height: 30)
-                                .overlay {
-                                    Image(systemName: "web.camera")
-                                        .foregroundColor(.white)
-                                        .padding()
-                                        .imageScale(.medium)
-                                }
-                        }
-                        .buttonStyle(PlainButtonStyle())
-                    }
                     if Defaults[.settingsIconInNotch] {
-                        Button(action: {
+                        Button {
                             SettingsWindowController.shared.showWindow()
-                        }) {
+                        } label: {
                             Capsule()
                                 .fill(.black)
                                 .frame(width: 30, height: 30)
@@ -68,8 +46,9 @@ struct BoringHeader: View {
                                         .imageScale(.medium)
                                 }
                         }
-                        .buttonStyle(PlainButtonStyle())
+                        .buttonStyle(.plain)
                     }
+
                     if Defaults[.showBatteryIndicator] {
                         BoringBatteryView(
                             batteryWidth: 30,
@@ -88,7 +67,6 @@ struct BoringHeader: View {
             .frame(maxWidth: .infinity, alignment: .trailing)
             .opacity(vm.notchState == .closed ? 0 : 1)
             .blur(radius: vm.notchState == .closed ? 20 : 0)
-            .zIndex(2)
         }
         .foregroundColor(.gray)
         .environmentObject(vm)
