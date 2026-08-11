@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
 
 env:
-  projname: boringNotch
+  projname: QuotaNotch
   EXPORT_METHOD: "development"
 
 jobs:
@@ -78,7 +78,7 @@ jobs:
       - name: Create DMG
         run: |
           cd Release
-          hdiutil create -volname "boringNotch" \
+          hdiutil create -volname "QuotaNotch" \
                           -srcfolder "${{ env.projname }}.app" \
                           -ov -format UDZO \
                           "${{ env.projname }}.dmg"

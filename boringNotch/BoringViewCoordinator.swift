@@ -11,7 +11,6 @@ final class BoringViewCoordinator: ObservableObject {
     static let shared = BoringViewCoordinator()
 
     @AppStorage("firstLaunch") var firstLaunch = true
-    @AppStorage("showWhatsNew") var showWhatsNew = true
 
     @AppStorage("preferred_screen_name") private var legacyPreferredScreenName: String?
 

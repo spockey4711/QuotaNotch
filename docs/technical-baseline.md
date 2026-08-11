@@ -4,7 +4,7 @@
 **Scope:** GitHub issue #1  
 **Status:** Approved implementation baseline
 
-This document pins the upstream versions and external contracts used for QuotaNotch V1. Later upgrades must update this document and rerun the validation steps before changing either minimum version.
+This document pins the upstream versions and external contracts used for QuotaNotch V1. Later upgrades must update this document and rerun the validation steps before changing either minimum version. The post-reduction dependency graph and license inventory are maintained separately in [`dependencies.md`](dependencies.md); the package inventory below records the original upstream baseline and its planned dispositions.
 
 ## Decisions
 
