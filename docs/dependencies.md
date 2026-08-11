@@ -1,6 +1,7 @@
 # Dependencies and runtime capabilities
 
-**Updated:** 2026-08-11  
+**Updated:** 2026-08-11
+
 **Applies to:** QuotaNotch after the issue #5 upstream cleanup
 
 This is the committed inventory of every third-party package, copied component, embedded binary, and external runtime integration that remains in the project. `QuotaNotch.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved` is the machine-readable source of truth for resolved Swift package versions.
@@ -44,14 +45,16 @@ mediaremote-adapter.pl               9ac5ed4532ad78431a85dd30e353efeca84391c4b84
 | Integration | Version | Purpose | License or terms |
 | --- | --- | --- | --- |
 | CodexBar CLI | 0.49.2 minimum, optional and separately installed | Future Codex and Claude usage source; no CodexBar binary or source is embedded | MIT |
-| Spotify | User-installed version | AppleScript media fallback | Spotify terms; not redistributed |
+| Apple Music | Version supplied with macOS 14+ | Retained AppleScript media controller and fallback when generic Now Playing is unavailable | Apple platform terms; not redistributed |
+| Spotify | User-installed version | Retained direct AppleScript media controller | Spotify terms; not redistributed |
 | [Pear Desktop YouTube Music API](https://github.com/pear-devs/pear-desktop) | User-installed, not pinned by the inherited v2.7.3 controller | Retained upstream media controller pending the primary-media work in issues #6 and #7 | MIT; not redistributed |
 | Apple `MediaRemote.framework` | Version supplied by macOS 15.4+ | Generic Now Playing metadata and commands | Apple platform terms; private API and not Mac App Store compatible |
+| Apple `/usr/bin/perl` | Version supplied by macOS 14+ | Runs the fixed-argument MediaRemoteAdapter script | Artistic-1.0 or GPL-1.0-or-later; not redistributed |
 | macOS AppKit, SwiftUI, Foundation, Core Graphics, and related frameworks | Version supplied by macOS 14+ | Native application, window, media, and display behavior | Apple SDK and platform terms |
 
 ## Permissions and network surface
 
-QuotaNotch V1 is intentionally non-sandboxed for the fixed-argument MediaRemote adapter process, future user-selected CodexBar executable, private media framework, and Spotify Apple Events path. The app target has no sandbox entitlement file and no updater, camera, calendar, file-bookmark, network-server, or updater Mach-service entitlement.
+QuotaNotch V1 is intentionally non-sandboxed for the fixed-argument MediaRemote adapter process, future user-selected CodexBar executable, private media framework, and Apple Music and Spotify Apple Events paths. The app target has no sandbox entitlement file and no updater, camera, calendar, file-bookmark, network-server, or updater Mach-service entitlement.
 
 The remaining Apple Events usage description supports retained media controllers. The Info.plist App Transport Security exception currently permits the inherited localhost HTTP YouTube Music controller. Media artwork can be loaded from the active player's supplied HTTP or HTTPS artwork URL. These paths are media functionality, not telemetry. Provider-limit integration must not add provider network access.
 

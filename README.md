@@ -64,7 +64,7 @@ xcodebuild \
   test
 ```
 
-For local development and launch, open `QuotaNotch.xcodeproj` in Xcode and select the `QuotaNotch` scheme. Configure your own development signing team if macOS permissions or embedded services require a signed build.
+For local development and launch, open `QuotaNotch.xcodeproj` in Xcode and select the `QuotaNotch` scheme. Configure your own development signing team if macOS permissions require a signed build.
 
 ## Upstream and attribution
 

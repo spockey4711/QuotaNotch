@@ -277,9 +277,9 @@ Then verify previous, play/pause, and next manually from QuotaNotch after its pe
 
 ### Swift package baseline
 
-This is the complete package lock inventory at Boring Notch v2.7.3. "Candidate disposition" guides the reduction tickets and is not permission to remove a package before all call sites are gone.
+This is the complete package lock inventory at Boring Notch v2.7.3. The candidate dispositions record the original reduction plan; [`dependencies.md`](dependencies.md) owns the current inventory after cleanup.
 
-| Package | Version | License | Candidate disposition |
+| Package | Version | License | Original candidate disposition |
 | --- | ---: | --- | --- |
 | AsyncXPCConnection | 1.3.0 | BSD-3-Clause | Reassess after HUD and helper removal |
 | Defaults | 9.0.6 | MIT | Keep for retained preferences unless a simpler native seam replaces it |
@@ -312,7 +312,7 @@ Removal tickets must determine whether copied code from these projects still exi
 
 ### Embedded and repository binaries
 
-| Artifact | Architecture or type | V1 disposition |
+| Artifact | Architecture or type | Original V1 disposition |
 | --- | --- | --- |
 | MediaRemoteAdapter framework binary | Universal `arm64` and `x86_64` dynamic library | Keep and document BSD-3-Clause |
 | MediaRemoteAdapterTestClient | Universal `arm64` and `x86_64` executable | Keep for runtime health check and document BSD-3-Clause |

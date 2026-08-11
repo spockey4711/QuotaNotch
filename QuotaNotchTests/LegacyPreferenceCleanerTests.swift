@@ -41,4 +41,19 @@ final class LegacyPreferenceCleanerTests: XCTestCase {
 
         XCTAssertNil(defaults.object(forKey: "showWhatsNew"))
     }
+
+    func testClearRemovesUpdaterWindowState() throws {
+        let suiteName = "LegacyPreferenceCleanerTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        defaults.set(
+            "490 411 599 402 0 0 1512 950 ",
+            forKey: "NSWindow Frame SUUpdateAlert2"
+        )
+
+        LegacyPreferenceCleaner.clear(from: defaults)
+
+        XCTAssertNil(defaults.object(forKey: "NSWindow Frame SUUpdateAlert2"))
+    }
 }

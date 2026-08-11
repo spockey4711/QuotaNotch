@@ -6,11 +6,12 @@
 import Foundation
 
 enum LegacyPreferenceCleaner {
-    // Keys owned by upstream features removed during the QuotaNotch reduction.
-    // Clearing them on every launch is idempotent and prevents stale serialized
-    // values from becoming active if a dependency later reuses the same key.
+    /// Keys owned by upstream features removed during the QuotaNotch reduction.
+    /// Clearing them on every launch is idempotent and prevents stale serialized
+    /// values from becoming active if a dependency later reuses the same key.
     static let removedKeys: Set<String> = [
         "LastVersionRun",
+        "NSWindow Frame SUUpdateAlert2",
         "SUAllowedURLSchemes",
         "SUAllowsAutomaticUpdates",
         "SUAutomaticallyUpdate",
