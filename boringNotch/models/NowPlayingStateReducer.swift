@@ -11,6 +11,7 @@ struct NowPlayingUpdate: Decodable {
 }
 
 struct NowPlayingPayload: Decodable {
+    let processIdentifier: Int?
     let title: String?
     let artist: String?
     let album: String?
@@ -19,6 +20,7 @@ struct NowPlayingPayload: Decodable {
     let parentApplicationBundleIdentifier: String?
     let bundleIdentifier: String?
 
+    let containsProcessIdentifier: Bool
     let containsTitle: Bool
     let containsArtist: Bool
     let containsAlbum: Bool
@@ -28,6 +30,7 @@ struct NowPlayingPayload: Decodable {
     let containsBundleIdentifier: Bool
 
     private enum CodingKeys: String, CodingKey {
+        case processIdentifier
         case title
         case artist
         case album
@@ -40,6 +43,7 @@ struct NowPlayingPayload: Decodable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
 
+        containsProcessIdentifier = container.contains(.processIdentifier)
         containsTitle = container.contains(.title)
         containsArtist = container.contains(.artist)
         containsAlbum = container.contains(.album)
@@ -50,6 +54,7 @@ struct NowPlayingPayload: Decodable {
         )
         containsBundleIdentifier = container.contains(.bundleIdentifier)
 
+        processIdentifier = try container.decodeIfPresent(Int.self, forKey: .processIdentifier)
         title = try container.decodeIfPresent(String.self, forKey: .title)
         artist = try container.decodeIfPresent(String.self, forKey: .artist)
         album = try container.decodeIfPresent(String.self, forKey: .album)
@@ -63,47 +68,67 @@ struct NowPlayingPayload: Decodable {
     }
 }
 
-enum NowPlayingStateReducer {
-    static func reduce(_ current: PlaybackState, with update: NowPlayingUpdate) -> PlaybackState {
-        let payload = update.payload
-        var next = update.diff == true ? current : PlaybackState()
+struct NowPlayingStateReducer {
+    private struct Snapshot {
+        var processIdentifier: Int?
+        var title: String?
+        var artist: String?
+        var album: String?
+        var artworkData: String?
+        var playing: Bool?
+        var parentApplicationBundleIdentifier: String?
+        var bundleIdentifier: String?
+    }
 
+    private var snapshot = Snapshot()
+
+    mutating func reduce(with update: NowPlayingUpdate) -> PlaybackState {
+        if update.diff != true {
+            snapshot = Snapshot()
+        }
+
+        let payload = update.payload
+        if payload.containsProcessIdentifier {
+            snapshot.processIdentifier = payload.processIdentifier
+        }
         if payload.containsTitle {
-            next.title = payload.title ?? ""
+            snapshot.title = payload.title
         }
         if payload.containsArtist {
-            next.artist = payload.artist ?? ""
+            snapshot.artist = payload.artist
         }
         if payload.containsAlbum {
-            next.album = payload.album ?? ""
-        }
-        if payload.containsPlaying {
-            next.isPlaying = payload.playing ?? false
+            snapshot.album = payload.album
         }
         if payload.containsArtworkData {
-            let encodedArtwork = payload.artworkData ?? ""
-            let trimmedArtwork = encodedArtwork.trimmingCharacters(in: .whitespacesAndNewlines)
-            next.artwork = trimmedArtwork.isEmpty ? nil : Data(base64Encoded: trimmedArtwork)
+            snapshot.artworkData = payload.artworkData
         }
-        if payload.containsParentApplicationBundleIdentifier
-            || payload.containsBundleIdentifier
-        {
-            next.bundleIdentifier = payload.parentApplicationBundleIdentifier
-                ?? payload.bundleIdentifier
-                ?? ""
+        if payload.containsPlaying {
+            snapshot.playing = payload.playing
         }
-
-        if update.diff != true {
-            next.hasMedia = payload.title != nil
-                && payload.playing != nil
-                && payload.bundleIdentifier != nil
-        } else if (payload.containsTitle && payload.title == nil)
-            || (payload.containsPlaying && payload.playing == nil)
-            || (payload.containsBundleIdentifier && payload.bundleIdentifier == nil)
-        {
-            next.hasMedia = false
+        if payload.containsParentApplicationBundleIdentifier {
+            snapshot.parentApplicationBundleIdentifier =
+                payload.parentApplicationBundleIdentifier
+        }
+        if payload.containsBundleIdentifier {
+            snapshot.bundleIdentifier = payload.bundleIdentifier
         }
 
-        return next
+        let encodedArtwork = snapshot.artworkData ?? ""
+        let trimmedArtwork = encodedArtwork.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        return PlaybackState(
+            hasMedia: snapshot.processIdentifier != nil
+                && snapshot.title != nil
+                && snapshot.playing != nil,
+            bundleIdentifier: snapshot.parentApplicationBundleIdentifier
+                ?? snapshot.bundleIdentifier
+                ?? "",
+            isPlaying: snapshot.playing ?? false,
+            title: snapshot.title ?? "",
+            artist: snapshot.artist ?? "",
+            album: snapshot.album ?? "",
+            artwork: trimmedArtwork.isEmpty ? nil : Data(base64Encoded: trimmedArtwork)
+        )
     }
 }

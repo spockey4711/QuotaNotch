@@ -45,7 +45,7 @@ mediaremote-adapter.pl               9ac5ed4532ad78431a85dd30e353efeca84391c4b84
 | Integration | Version | Purpose | License or terms |
 | --- | --- | --- | --- |
 | CodexBar CLI | 0.49.2 minimum, optional and separately installed | Future Codex and Claude usage source; no CodexBar binary or source is embedded | MIT |
-| Apple Music | Version supplied with macOS 14+ | Retained AppleScript media controller and fallback when generic Now Playing is unavailable | Apple platform terms; not redistributed |
+| Apple Music | Version supplied with macOS 14+ | Retained upstream AppleScript media controller code; not selected by the V1 media-source policy | Apple platform terms; not redistributed |
 | Spotify | User-installed version | Retained direct AppleScript media controller | Spotify terms; not redistributed |
 | [Pear Desktop YouTube Music API](https://github.com/pear-devs/pear-desktop) | User-installed, not pinned by the inherited v2.7.3 controller | Retained upstream media controller pending the primary-media work in issues #6 and #7 | MIT; not redistributed |
 | Apple `MediaRemote.framework` | Version supplied by macOS 15.4+ | Generic Now Playing metadata and commands | Apple platform terms; private API and not Mac App Store compatible |

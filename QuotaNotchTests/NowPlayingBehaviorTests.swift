@@ -17,6 +17,7 @@ final class NowPlayingBehaviorTests: XCTestCase {
                 "album": "Test album",
                 "artworkData": "YXJ0",
                 "playing": true,
+                "processIdentifier": 42,
                 "bundleIdentifier": "com.example.player.session",
                 "parentApplicationBundleIdentifier": "com.example.player"
               },
@@ -25,7 +26,8 @@ final class NowPlayingBehaviorTests: XCTestCase {
             """
         )
 
-        let state = NowPlayingStateReducer.reduce(PlaybackState(), with: update)
+        var reducer = NowPlayingStateReducer()
+        let state = reducer.reduce(with: update)
 
         XCTAssertTrue(state.hasMedia)
         XCTAssertEqual(state.title, "Test title")
@@ -37,14 +39,24 @@ final class NowPlayingBehaviorTests: XCTestCase {
     }
 
     func testDiffPreservesMetadataAndArtworkWhileUpdatingPlayback() throws {
-        let current = PlaybackState(
-            hasMedia: true,
-            bundleIdentifier: "com.example.player",
-            isPlaying: true,
-            title: "Test title",
-            artist: "Test artist",
-            album: "Test album",
-            artwork: Data("art".utf8)
+        var reducer = NowPlayingStateReducer()
+        let current = reducer.reduce(
+            with: try decodeUpdate(
+                """
+                {
+                  "payload": {
+                    "processIdentifier": 42,
+                    "title": "Test title",
+                    "artist": "Test artist",
+                    "album": "Test album",
+                    "artworkData": "YXJ0",
+                    "playing": true,
+                    "bundleIdentifier": "com.example.player"
+                  },
+                  "diff": false
+                }
+                """
+            )
         )
         let update = try decodeUpdate(
             """
@@ -55,7 +67,7 @@ final class NowPlayingBehaviorTests: XCTestCase {
             """
         )
 
-        let state = NowPlayingStateReducer.reduce(current, with: update)
+        let state = reducer.reduce(with: update)
 
         XCTAssertFalse(state.isPlaying)
         XCTAssertTrue(state.hasMedia, "Paused media remains available while metadata exists")
@@ -65,14 +77,24 @@ final class NowPlayingBehaviorTests: XCTestCase {
     }
 
     func testDiffCanExplicitlyClearMetadataAndArtwork() throws {
-        let current = PlaybackState(
-            hasMedia: true,
-            bundleIdentifier: "com.example.player",
-            isPlaying: false,
-            title: "Test title",
-            artist: "Test artist",
-            album: "Test album",
-            artwork: Data("art".utf8)
+        var reducer = NowPlayingStateReducer()
+        _ = reducer.reduce(
+            with: try decodeUpdate(
+                """
+                {
+                  "payload": {
+                    "processIdentifier": 42,
+                    "title": "Test title",
+                    "artist": "Test artist",
+                    "album": "Test album",
+                    "artworkData": "YXJ0",
+                    "playing": false,
+                    "bundleIdentifier": "com.example.player"
+                  },
+                  "diff": false
+                }
+                """
+            )
         )
         let update = try decodeUpdate(
             """
@@ -83,6 +105,7 @@ final class NowPlayingBehaviorTests: XCTestCase {
                 "album": null,
                 "artworkData": null,
                 "playing": false,
+                "processIdentifier": null,
                 "parentApplicationBundleIdentifier": null,
                 "bundleIdentifier": null
               },
@@ -91,7 +114,7 @@ final class NowPlayingBehaviorTests: XCTestCase {
             """
         )
 
-        let state = NowPlayingStateReducer.reduce(current, with: update)
+        let state = reducer.reduce(with: update)
 
         XCTAssertFalse(state.hasMedia)
         XCTAssertEqual(state.artist, "")
@@ -101,31 +124,94 @@ final class NowPlayingBehaviorTests: XCTestCase {
     }
 
     func testFullUpdateWithoutMetadataClearsActiveMedia() throws {
-        let current = PlaybackState(
-            hasMedia: true,
-            bundleIdentifier: "com.example.player",
-            isPlaying: false,
-            title: "Test title",
-            artist: "Test artist",
-            album: "Test album",
-            artwork: Data("art".utf8)
+        var reducer = NowPlayingStateReducer()
+        _ = reducer.reduce(
+            with: try decodeUpdate(
+                """
+                {
+                  "payload": {
+                    "processIdentifier": 42,
+                    "title": "Test title",
+                    "playing": false
+                  },
+                  "diff": false
+                }
+                """
+            )
         )
         let update = try decodeUpdate(
             """
             {
-              "payload": { "playing": false },
+              "payload": {},
               "diff": false
             }
             """
         )
 
-        let state = NowPlayingStateReducer.reduce(current, with: update)
+        let state = reducer.reduce(with: update)
 
         XCTAssertFalse(state.hasMedia)
         XCTAssertEqual(state.title, "")
         XCTAssertEqual(state.artist, "")
         XCTAssertNil(state.artwork)
         XCTAssertEqual(state.bundleIdentifier, "")
+    }
+
+    func testMandatoryNowPlayingFieldsDoNotRequireBundleIdentifier() throws {
+        let update = try decodeUpdate(
+            """
+            {
+              "payload": {
+                "processIdentifier": 42,
+                "title": "Paused track",
+                "playing": false
+              },
+              "diff": false
+            }
+            """
+        )
+
+        var reducer = NowPlayingStateReducer()
+        let state = reducer.reduce(with: update)
+
+        XCTAssertTrue(state.hasMedia)
+        XCTAssertEqual(state.title, "Paused track")
+        XCTAssertFalse(state.isPlaying)
+        XCTAssertEqual(state.bundleIdentifier, "")
+    }
+
+    func testDiffReactivatesMediaAfterIdleState() throws {
+        var reducer = NowPlayingStateReducer()
+        _ = reducer.reduce(
+            with: try decodeUpdate(
+                """
+                { "payload": {}, "diff": false }
+                """
+            )
+        )
+
+        let state = reducer.reduce(
+            with: try decodeUpdate(
+                """
+                {
+                  "payload": {
+                    "processIdentifier": 84,
+                    "title": "New session",
+                    "artist": "New artist",
+                    "artworkData": "bmV3IGFydA==",
+                    "playing": true
+                  },
+                  "diff": true
+                }
+                """
+            )
+        )
+
+        XCTAssertTrue(state.hasMedia)
+        XCTAssertEqual(state.title, "New session")
+        XCTAssertEqual(state.artist, "New artist")
+        XCTAssertEqual(state.artwork, Data("new art".utf8))
+        XCTAssertTrue(state.isPlaying)
     }
 
     func testPresentationSentinelsCannotMarkMediaAvailable() {
@@ -149,7 +235,7 @@ final class NowPlayingBehaviorTests: XCTestCase {
         XCTAssertTrue(state.hasMedia)
     }
 
-    func testControlCommandsDispatchThroughAdapterProcess() async {
+    func testControlCommandsDispatchThroughAdapterProcess() async throws {
         let processRunner = RecordingMediaRemoteProcessRunner()
         let sender = MediaRemoteCommandSender(
             executableURL: URL(fileURLWithPath: "/usr/bin/perl"),
@@ -158,9 +244,9 @@ final class NowPlayingBehaviorTests: XCTestCase {
             processRunner: processRunner
         )
 
-        await sender.send(.previous)
-        await sender.send(.togglePlayPause)
-        await sender.send(.next)
+        try await sender.send(.previous)
+        try await sender.send(.togglePlayPause)
+        try await sender.send(.next)
 
         let invocations = await processRunner.recordedInvocations()
         XCTAssertEqual(
@@ -171,6 +257,74 @@ final class NowPlayingBehaviorTests: XCTestCase {
                 invocation(commandID: 4),
             ]
         )
+    }
+
+    func testProcessRunnerRejectsNonzeroExit() async {
+        let runner = FoundationMediaRemoteProcessRunner(timeout: .seconds(1))
+        let invocation = MediaRemoteProcessInvocation(
+            executableURL: URL(fileURLWithPath: "/usr/bin/false"),
+            arguments: []
+        )
+
+        do {
+            try await runner.run(invocation)
+            XCTFail("Expected a nonzero-exit error")
+        } catch let error as MediaRemoteProcessError {
+            XCTAssertEqual(error, .unsuccessfulExit(1))
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+
+    func testProcessRunnerTimesOutAndReapsChild() async {
+        let runner = FoundationMediaRemoteProcessRunner(timeout: .milliseconds(50))
+        let invocation = MediaRemoteProcessInvocation(
+            executableURL: URL(fileURLWithPath: "/bin/sleep"),
+            arguments: ["5"]
+        )
+        let startedAt = Date()
+
+        do {
+            try await runner.run(invocation)
+            XCTFail("Expected a timeout error")
+        } catch let error as MediaRemoteProcessError {
+            XCTAssertEqual(error, .timedOut)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+
+        XCTAssertLessThan(Date().timeIntervalSince(startedAt), 1)
+    }
+
+    func testCommandSenderPropagatesFailureAndStopsDispatching() async {
+        let processRunner = FailingMediaRemoteProcessRunner()
+        let sender = MediaRemoteCommandSender(
+            executableURL: URL(fileURLWithPath: "/usr/bin/perl"),
+            scriptURL: URL(fileURLWithPath: "/app/mediaremote-adapter.pl"),
+            frameworkURL: URL(fileURLWithPath: "/app/MediaRemoteAdapter.framework"),
+            processRunner: processRunner
+        )
+
+        do {
+            try await sender.send(.next)
+            XCTFail("Expected the adapter failure")
+        } catch let error as MediaRemoteProcessError {
+            XCTAssertEqual(error, .unsuccessfulExit(9))
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+
+        do {
+            try await sender.send(.previous)
+            XCTFail("Expected the sender to remain unavailable")
+        } catch let error as MediaRemoteProcessError {
+            XCTAssertEqual(error, .unavailable)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+
+        let invocationCount = await processRunner.invocationCount()
+        XCTAssertEqual(invocationCount, 1)
     }
 
     func testStaleSpotifyArtworkCannotRestoreClearedMedia() {
@@ -296,6 +450,80 @@ final class NowPlayingBehaviorTests: XCTestCase {
         )
     }
 
+    func testMediaSourceSelectionUsesOnlyHealthyGenericOrRunningSpotify() {
+        let supported = OperatingSystemVersion(majorVersion: 15, minorVersion: 4, patchVersion: 0)
+        let unsupported = OperatingSystemVersion(majorVersion: 14, minorVersion: 7, patchVersion: 0)
+
+        XCTAssertEqual(
+            GenericNowPlayingPolicy.selectMediaSource(
+                on: supported,
+                adapterIsAvailable: true,
+                spotifyIsRunning: true
+            ),
+            .genericNowPlaying
+        )
+        XCTAssertEqual(
+            GenericNowPlayingPolicy.selectMediaSource(
+                on: supported,
+                adapterIsAvailable: false,
+                spotifyIsRunning: true
+            ),
+            .spotifyFallback
+        )
+        XCTAssertEqual(
+            GenericNowPlayingPolicy.selectMediaSource(
+                on: unsupported,
+                adapterIsAvailable: false,
+                spotifyIsRunning: false
+            ),
+            .unavailable
+        )
+    }
+
+    func testSpotifyFallbackExplainsBeforeActivation() async {
+        var events: [String] = []
+        var gate = SpotifyFallbackActivationGate()
+
+        let permitted = await gate.permitsActivation(
+            isSpotifyRunning: {
+                events.append("running")
+                return true
+            },
+            requestApproval: {
+                events.append("explanation")
+                return true
+            }
+        )
+        if permitted {
+            events.append("factory")
+        }
+
+        XCTAssertTrue(permitted)
+        XCTAssertEqual(events, ["running", "explanation", "running", "factory"])
+    }
+
+    func testSpotifyFallbackDoesNotExplainOrActivateWhenSpotifyIsAbsent() async {
+        var events: [String] = []
+        var gate = SpotifyFallbackActivationGate()
+
+        let permitted = await gate.permitsActivation(
+            isSpotifyRunning: {
+                events.append("running")
+                return false
+            },
+            requestApproval: {
+                events.append("explanation")
+                return true
+            }
+        )
+        if permitted {
+            events.append("factory")
+        }
+
+        XCTAssertFalse(permitted)
+        XCTAssertEqual(events, ["running"])
+    }
+
     private func decodeUpdate(_ json: String) throws -> NowPlayingUpdate {
         try JSONDecoder().decode(NowPlayingUpdate.self, from: Data(json.utf8))
     }
@@ -321,6 +549,19 @@ private actor RecordingMediaRemoteProcessRunner: MediaRemoteProcessRunning {
     }
 
     func recordedInvocations() -> [MediaRemoteProcessInvocation] {
+        invocations
+    }
+}
+
+private actor FailingMediaRemoteProcessRunner: MediaRemoteProcessRunning {
+    private var invocations = 0
+
+    func run(_ invocation: MediaRemoteProcessInvocation) throws {
+        invocations += 1
+        throw MediaRemoteProcessError.unsuccessfulExit(9)
+    }
+
+    func invocationCount() -> Int {
         invocations
     }
 }

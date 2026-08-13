@@ -23,7 +23,6 @@ enum HideNotchOption: String, Defaults.Serializable {
 }
 
 extension Notification.Name {
-    static let mediaControllerChanged = Notification.Name("mediaControllerChanged")
 }
 
 enum MediaControllerType: String, CaseIterable, Identifiable, Defaults.Serializable {

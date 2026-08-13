@@ -3,6 +3,7 @@
 //  QuotaNotch
 //
 
+import Darwin
 import Foundation
 
 enum MediaRemoteCommand: Int, Sendable {
@@ -22,25 +23,96 @@ protocol MediaRemoteProcessRunning: Sendable {
     func run(_ invocation: MediaRemoteProcessInvocation) async throws
 }
 
-struct FoundationMediaRemoteProcessRunner: MediaRemoteProcessRunning {
-    func run(_ invocation: MediaRemoteProcessInvocation) async throws {
-        try await Task.detached(priority: .userInitiated) {
-            let process = Process()
-            process.executableURL = invocation.executableURL
-            process.arguments = invocation.arguments
-            process.standardOutput = FileHandle.nullDevice
-            process.standardError = FileHandle.nullDevice
-            try process.run()
+enum MediaRemoteProcessError: Error, Equatable {
+    case launchFailed
+    case timedOut
+    case unsuccessfulExit(Int32)
+    case unavailable
+}
+
+enum MediaRemoteProcessTerminator {
+    static func stopAndReap(_ process: Process) async {
+        guard process.processIdentifier > 0 else { return }
+        if process.isRunning {
+            process.terminate()
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        if process.isRunning {
+            kill(process.processIdentifier, SIGKILL)
+        }
+        await Task.detached(priority: .userInitiated) {
             process.waitUntilExit()
         }.value
     }
 }
 
-struct MediaRemoteCommandSender: Sendable {
+struct FoundationMediaRemoteProcessRunner: MediaRemoteProcessRunning {
+    private enum Outcome: Sendable {
+        case exited(Int32)
+        case timedOut
+    }
+
+    private let timeout: Duration
+
+    init(timeout: Duration = .seconds(5)) {
+        self.timeout = timeout
+    }
+
+    func run(_ invocation: MediaRemoteProcessInvocation) async throws {
+        let process = Process()
+        process.executableURL = invocation.executableURL
+        process.arguments = invocation.arguments
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+
+        let terminationStatuses = AsyncStream<Int32> { continuation in
+            process.terminationHandler = { completedProcess in
+                continuation.yield(completedProcess.terminationStatus)
+                continuation.finish()
+            }
+        }
+
+        do {
+            try process.run()
+        } catch {
+            throw MediaRemoteProcessError.launchFailed
+        }
+
+        let outcome = await withTaskGroup(of: Outcome.self) { group in
+            group.addTask {
+                var iterator = terminationStatuses.makeAsyncIterator()
+                return .exited(await iterator.next() ?? -1)
+            }
+            group.addTask {
+                try? await Task.sleep(for: timeout)
+                return .timedOut
+            }
+
+            let firstOutcome = await group.next() ?? .timedOut
+            if case .timedOut = firstOutcome {
+                await MediaRemoteProcessTerminator.stopAndReap(process)
+            }
+            group.cancelAll()
+            return firstOutcome
+        }
+
+        switch outcome {
+        case .timedOut:
+            throw MediaRemoteProcessError.timedOut
+        case .exited(let status) where status != 0:
+            throw MediaRemoteProcessError.unsuccessfulExit(status)
+        case .exited:
+            return
+        }
+    }
+}
+
+actor MediaRemoteCommandSender {
     private let executableURL: URL
     private let scriptURL: URL
     private let frameworkURL: URL
     private let processRunner: any MediaRemoteProcessRunning
+    private var failed = false
 
     init?(
         bundle: Bundle = .main,
@@ -74,7 +146,11 @@ struct MediaRemoteCommandSender: Sendable {
         self.processRunner = processRunner
     }
 
-    func send(_ command: MediaRemoteCommand) async {
+    func send(_ command: MediaRemoteCommand) async throws {
+        guard !failed else {
+            throw MediaRemoteProcessError.unavailable
+        }
+
         let invocation = MediaRemoteProcessInvocation(
             executableURL: executableURL,
             arguments: [
@@ -85,6 +161,11 @@ struct MediaRemoteCommandSender: Sendable {
             ]
         )
 
-        try? await processRunner.run(invocation)
+        do {
+            try await processRunner.run(invocation)
+        } catch {
+            failed = true
+            throw error
+        }
     }
 }

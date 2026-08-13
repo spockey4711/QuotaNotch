@@ -13,7 +13,16 @@ final class MediaChecker: Sendable {
     enum MediaCheckerError: Error {
         case missingResources
         case processExecutionFailed
-        case timeout
+    }
+
+    private let processRunner: any MediaRemoteProcessRunning
+
+    init(
+        processRunner: any MediaRemoteProcessRunning = FoundationMediaRemoteProcessRunner(
+            timeout: .seconds(10)
+        )
+    ) {
+        self.processRunner = processRunner
     }
 
     func checkDeprecationStatus() async throws -> Bool {
@@ -26,45 +35,17 @@ final class MediaChecker: Sendable {
             throw MediaCheckerError.missingResources
         }
 
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
-        process.arguments = [scriptURL.path, frameworkPath, nowPlayingTestClientPath, "test"]
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
+        let invocation = MediaRemoteProcessInvocation(
+            executableURL: URL(fileURLWithPath: "/usr/bin/perl"),
+            arguments: [scriptURL.path, frameworkPath, nowPlayingTestClientPath, "test"]
+        )
 
         do {
-            try process.run()
+            try await processRunner.run(invocation)
         } catch {
             throw MediaCheckerError.processExecutionFailed
         }
 
-        // Timeout after 10 seconds
-        let didExit: Bool = try await withThrowingTaskGroup(of: Bool.self) { group in
-            group.addTask {
-                process.waitUntilExit()
-                return true
-            }
-            group.addTask {
-                try await Task.sleep(for: .seconds(10))
-                if process.isRunning {
-                    process.terminate()
-                }
-                return false // Timed out
-            }
-            guard let exited = try await group.next() else {
-                throw MediaCheckerError.processExecutionFailed
-            }
-            group.cancelAll()
-            guard exited else {
-                throw MediaCheckerError.timeout
-            }
-            return true
-        }
-
-        if !didExit {
-            throw MediaCheckerError.timeout
-        }
-
-        return process.terminationStatus != 0
+        return false
     }
 }

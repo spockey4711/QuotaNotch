@@ -5,6 +5,27 @@
 
 import Foundation
 
+enum MediaSourceSelection: Equatable {
+    case genericNowPlaying
+    case spotifyFallback
+    case unavailable
+}
+
+struct SpotifyFallbackActivationGate {
+    private var approval: Bool?
+
+    mutating func permitsActivation(
+        isSpotifyRunning: () -> Bool,
+        requestApproval: () async -> Bool
+    ) async -> Bool {
+        guard isSpotifyRunning() else { return false }
+        if approval == nil {
+            approval = await requestApproval()
+        }
+        return approval == true && isSpotifyRunning()
+    }
+}
+
 enum GenericNowPlayingPolicy {
     static let minimumVersion = OperatingSystemVersion(
         majorVersion: 15,
@@ -29,5 +50,16 @@ enum GenericNowPlayingPolicy {
         adapterIsAvailable: Bool
     ) -> Bool {
         isSupported(on: version) && adapterIsAvailable
+    }
+
+    static func selectMediaSource(
+        on version: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion,
+        adapterIsAvailable: Bool,
+        spotifyIsRunning: Bool
+    ) -> MediaSourceSelection {
+        if shouldUseGenericNowPlaying(on: version, adapterIsAvailable: adapterIsAvailable) {
+            return .genericNowPlaying
+        }
+        return spotifyIsRunning ? .spotifyFallback : .unavailable
     }
 }

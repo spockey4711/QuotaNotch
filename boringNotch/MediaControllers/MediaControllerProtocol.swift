@@ -9,9 +9,14 @@ import Foundation
 import AppKit
 import Combine
 
+enum MediaControllerFailure: Equatable {
+    case integrationUnavailable
+}
+
 @MainActor
 protocol MediaControllerProtocol: ObservableObject {
     var playbackStatePublisher: AnyPublisher<PlaybackState, Never> { get }
+    var failurePublisher: AnyPublisher<MediaControllerFailure, Never> { get }
     
     func play() async
     func pause() async
@@ -20,4 +25,10 @@ protocol MediaControllerProtocol: ObservableObject {
     func togglePlay() async
     func isActive() -> Bool
     func updatePlaybackInfo() async
+}
+
+extension MediaControllerProtocol {
+    var failurePublisher: AnyPublisher<MediaControllerFailure, Never> {
+        Empty(completeImmediately: false).eraseToAnyPublisher()
+    }
 }

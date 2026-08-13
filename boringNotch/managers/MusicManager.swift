@@ -5,7 +5,6 @@
 
 import AppKit
 import Combine
-import Defaults
 import SwiftUI
 
 let defaultImage: NSImage = .init(
@@ -14,17 +13,49 @@ let defaultImage: NSImage = .init(
 )!
 
 @MainActor
+protocol SpotifyFallbackExplaining {
+    func requestApproval() async -> Bool
+}
+
+struct SpotifyFallbackExplanationPresenter: SpotifyFallbackExplaining {
+    func requestApproval() async -> Bool {
+        let alert = NSAlert()
+        alert.alertStyle = .informational
+        alert.messageText = "Allow Spotify Automation?"
+        alert.informativeText = "Generic Now Playing is unavailable. QuotaNotch can use "
+            + "macOS Automation to show and control Spotify. macOS will ask you to allow "
+            + "access next."
+        alert.addButton(withTitle: "Continue")
+        alert.addButton(withTitle: "Not Now")
+
+        if let window = NSApp.keyWindow
+            ?? NSApp.windows.first(where: { $0.isVisible && $0.styleMask.contains(.titled) })
+        {
+            return await withCheckedContinuation { continuation in
+                alert.beginSheetModal(for: window) { response in
+                    continuation.resume(returning: response == .alertFirstButtonReturn)
+                }
+            }
+        }
+
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+}
+
+@MainActor
 final class MusicManager: ObservableObject {
     static let shared = MusicManager()
 
     private var cancellables = Set<AnyCancellable>()
     private var controllerCancellables = Set<AnyCancellable>()
     private let mediaChecker = MediaChecker()
+    private let spotifyFallbackExplainer: any SpotifyFallbackExplaining
     private var activeController: (any MediaControllerProtocol)?
+    private var adapterIsAvailable = false
+    private var spotifyFallbackActivationGate = SpotifyFallbackActivationGate()
+    private var sourceSelectionTask: Task<Void, Never>?
     private var artworkData: Data?
     private var flipWorkItem: DispatchWorkItem?
-
-    public private(set) var isNowPlayingDeprecated = false
 
     @Published private(set) var hasActiveMedia = false
     @Published var songTitle = ""
@@ -39,52 +70,75 @@ final class MusicManager: ObservableObject {
     @Published var isFlipping = false
     @Published var isTransitioning = false
 
-    init() {
-        NotificationCenter.default.publisher(for: .mediaControllerChanged)
-            .sink { [weak self] _ in
-                self?.setActiveControllerBasedOnPreference()
+    init(
+        spotifyFallbackExplainer: any SpotifyFallbackExplaining =
+            SpotifyFallbackExplanationPresenter()
+    ) {
+        self.spotifyFallbackExplainer = spotifyFallbackExplainer
+
+        NSWorkspace.shared.notificationCenter.publisher(
+            for: NSWorkspace.didLaunchApplicationNotification
+        )
+            .sink { [weak self] notification in
+                guard
+                    let application = notification.userInfo?[NSWorkspace.applicationUserInfoKey]
+                        as? NSRunningApplication,
+                    application.bundleIdentifier == "com.spotify.client"
+                else {
+                    return
+                }
+                Task { @MainActor [weak self] in
+                    self?.scheduleMediaSourceSelection()
+                }
             }
             .store(in: &cancellables)
 
-        Task { @MainActor in
+        NSWorkspace.shared.notificationCenter.publisher(
+            for: NSWorkspace.didTerminateApplicationNotification
+        )
+            .sink { [weak self] notification in
+                guard
+                    let application = notification.userInfo?[NSWorkspace.applicationUserInfoKey]
+                        as? NSRunningApplication,
+                    application.bundleIdentifier == "com.spotify.client"
+                else {
+                    return
+                }
+                Task { @MainActor [weak self] in
+                    guard let self, activeController is SpotifyController else { return }
+                    deactivateControllerAndClearMedia()
+                }
+            }
+            .store(in: &cancellables)
+
+        sourceSelectionTask = Task { @MainActor [weak self] in
+            guard let self else { return }
             if GenericNowPlayingPolicy.isSupported() {
                 do {
-                    isNowPlayingDeprecated = try await mediaChecker.checkDeprecationStatus()
+                    adapterIsAvailable = !(try await mediaChecker.checkDeprecationStatus())
                 } catch {
-                    isNowPlayingDeprecated = true
+                    adapterIsAvailable = false
                 }
-            } else {
-                isNowPlayingDeprecated = true
             }
 
-            setActiveControllerBasedOnPreference()
+            await selectMediaSource()
+            sourceSelectionTask = nil
         }
     }
 
     func destroy() {
         cancellables.removeAll()
         controllerCancellables.removeAll()
+        sourceSelectionTask?.cancel()
         flipWorkItem?.cancel()
         activeController = nil
     }
 
-    private func createController(for type: MediaControllerType) -> (any MediaControllerProtocol)? {
+    private func activateController(_ controller: any MediaControllerProtocol) {
         controllerCancellables.removeAll()
-        activeController = nil
+        activeController = controller
 
-        let controller: (any MediaControllerProtocol)?
-        switch type {
-        case .nowPlaying:
-            controller = isNowPlayingDeprecated ? nil : NowPlayingController()
-        case .appleMusic:
-            controller = AppleMusicController()
-        case .spotify:
-            controller = SpotifyController()
-        case .youtubeMusic:
-            controller = YouTubeMusicController()
-        }
-
-        controller?.playbackStatePublisher
+        controller.playbackStatePublisher
             .receive(on: DispatchQueue.main)
             .sink { [weak self, weak controller] state in
                 guard let self, let controller, self.activeController === controller else { return }
@@ -92,39 +146,77 @@ final class MusicManager: ObservableObject {
             }
             .store(in: &controllerCancellables)
 
-        return controller
-    }
+        controller.failurePublisher
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self, weak controller] _ in
+                guard let self, let controller, self.activeController === controller else { return }
+                self.handleControllerFailure()
+            }
+            .store(in: &controllerCancellables)
 
-    private func setActiveControllerBasedOnPreference() {
-        let preferredController = Defaults[.mediaController]
-        let useGeneric = GenericNowPlayingPolicy.shouldUseGenericNowPlaying(
-            adapterIsAvailable: !isNowPlayingDeprecated
-        )
-        let controllerType: MediaControllerType
-
-        if useGeneric {
-            controllerType = .nowPlaying
-        } else if preferredController == .nowPlaying {
-            controllerType = .appleMusic
-        } else {
-            controllerType = preferredController
-        }
-
-        if let controller = createController(for: controllerType) {
-            setActiveController(controller)
-            return
-        }
-
-        let fallbackType = preferredController == .nowPlaying ? .appleMusic : preferredController
-        if let fallbackController = createController(for: fallbackType) {
-            setActiveController(fallbackController)
-        }
-    }
-
-    private func setActiveController(_ controller: any MediaControllerProtocol) {
         flipWorkItem?.cancel()
-        activeController = controller
         forceUpdate()
+    }
+
+    private func scheduleMediaSourceSelection() {
+        guard sourceSelectionTask == nil else { return }
+        sourceSelectionTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            await selectMediaSource()
+            sourceSelectionTask = nil
+        }
+    }
+
+    private func selectMediaSource() async {
+        let spotifyIsRunning = NSWorkspace.shared.runningApplications.contains {
+            $0.bundleIdentifier == "com.spotify.client"
+        }
+        let selection = GenericNowPlayingPolicy.selectMediaSource(
+            adapterIsAvailable: adapterIsAvailable,
+            spotifyIsRunning: spotifyIsRunning
+        )
+
+        switch selection {
+        case .genericNowPlaying:
+            guard !(activeController is NowPlayingController) else { return }
+            guard let controller = NowPlayingController() else {
+                adapterIsAvailable = false
+                await selectMediaSource()
+                return
+            }
+            activateController(controller)
+        case .spotifyFallback:
+            guard !(activeController is SpotifyController) else { return }
+            let activationAllowed = await spotifyFallbackActivationGate.permitsActivation(
+                isSpotifyRunning: {
+                    NSWorkspace.shared.runningApplications.contains(where: {
+                        $0.bundleIdentifier == "com.spotify.client"
+                    })
+                },
+                requestApproval: {
+                    await spotifyFallbackExplainer.requestApproval()
+                }
+            )
+            guard activationAllowed else {
+                deactivateControllerAndClearMedia()
+                return
+            }
+            activateController(SpotifyController())
+        case .unavailable:
+            deactivateControllerAndClearMedia()
+        }
+    }
+
+    private func handleControllerFailure() {
+        adapterIsAvailable = false
+        deactivateControllerAndClearMedia()
+        scheduleMediaSourceSelection()
+    }
+
+    private func deactivateControllerAndClearMedia() {
+        controllerCancellables.removeAll()
+        activeController = nil
+        updateFromPlaybackState(PlaybackState())
     }
 
     private func updateFromPlaybackState(_ state: PlaybackState) {

@@ -20,12 +20,20 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
         $playbackState.eraseToAnyPublisher()
     }
 
+    private let failureSubject = PassthroughSubject<MediaControllerFailure, Never>()
+
+    var failurePublisher: AnyPublisher<MediaControllerFailure, Never> {
+        failureSubject.eraseToAnyPublisher()
+    }
+
     // MARK: - Media Remote Functions
     private let commandSender: MediaRemoteCommandSender
 
     private var process: Process?
     private var pipeHandler: JSONLinesPipeHandler?
     private var streamTask: Task<Void, Never>?
+    private var stateReducer = NowPlayingStateReducer()
+    private var integrationFailed = false
 
     // MARK: - Initialization
     init?() {
@@ -43,8 +51,10 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
             }
         }
         
-        if let process = self.process, process.isRunning {
-            process.terminate()
+        if let process = self.process {
+            Task {
+                await MediaRemoteProcessTerminator.stopAndReap(process)
+            }
         }
 
         self.process = nil
@@ -53,27 +63,27 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
 
     // MARK: - Protocol Implementation
     func play() async {
-        await commandSender.send(.play)
+        await send(.play)
     }
 
     func pause() async {
-        await commandSender.send(.pause)
+        await send(.pause)
     }
 
     func togglePlay() async {
-        await commandSender.send(.togglePlayPause)
+        await send(.togglePlayPause)
     }
 
     func nextTrack() async {
-        await commandSender.send(.next)
+        await send(.next)
     }
 
     func previousTrack() async {
-        await commandSender.send(.previous)
+        await send(.previous)
     }
 
     func isActive() -> Bool {
-        return true
+        return !integrationFailed
     }
     
     // MARK: - Setup Methods
@@ -83,7 +93,7 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
             let scriptURL = Bundle.main.url(forResource: "mediaremote-adapter", withExtension: "pl"),
             let frameworkPath = Bundle.main.privateFrameworksPath?.appending("/MediaRemoteAdapter.framework")
         else {
-            assertionFailure("Could not find mediaremote-adapter.pl script or framework path")
+            failIntegration()
             return
         }
         
@@ -103,22 +113,54 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
                 await self?.processJSONStream()
             }
         } catch {
-            assertionFailure("Failed to launch the Now Playing adapter")
+            self.process = nil
+            failIntegration()
         }
     }
 
     // MARK: - Async Stream Processing
     private func processJSONStream() async {
         guard let pipeHandler = self.pipeHandler else { return }
-        
-        await pipeHandler.readJSONLines(as: NowPlayingUpdate.self) { [weak self] update in
-            await self?.handleAdapterUpdate(update)
+
+        do {
+            try await pipeHandler.readJSONLines(as: NowPlayingUpdate.self) { [weak self] update in
+                await self?.handleAdapterUpdate(update)
+            }
+            guard !Task.isCancelled else { return }
+            failIntegration()
+        } catch {
+            guard !Task.isCancelled else { return }
+            failIntegration()
         }
     }
 
     // MARK: - Update Methods
     private func handleAdapterUpdate(_ update: NowPlayingUpdate) async {
-        playbackState = NowPlayingStateReducer.reduce(playbackState, with: update)
+        guard !integrationFailed else { return }
+        playbackState = stateReducer.reduce(with: update)
+    }
+
+    private func send(_ command: MediaRemoteCommand) async {
+        guard !integrationFailed else { return }
+        do {
+            try await commandSender.send(command)
+        } catch {
+            failIntegration()
+        }
+    }
+
+    private func failIntegration() {
+        guard !integrationFailed else { return }
+        integrationFailed = true
+        playbackState = PlaybackState()
+        streamTask?.cancel()
+        if let process {
+            self.process = nil
+            Task {
+                await MediaRemoteProcessTerminator.stopAndReap(process)
+            }
+        }
+        failureSubject.send(.integrationUnavailable)
     }
 }
 
@@ -136,8 +178,11 @@ actor JSONLinesPipeHandler {
         return pipe
     }
     
-    func readJSONLines<T: Decodable>(as type: T.Type, onLine: @escaping (T) async -> Void) async {
-        try? await processLines(as: type) { decodedObject in
+    func readJSONLines<T: Decodable>(
+        as type: T.Type,
+        onLine: @escaping (T) async -> Void
+    ) async throws {
+        try await processLines(as: type) { decodedObject in
             await onLine(decodedObject)
         }
     }
