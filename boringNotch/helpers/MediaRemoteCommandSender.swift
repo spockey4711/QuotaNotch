@@ -267,7 +267,7 @@ actor MediaRemoteCommandSender {
                 scriptURL.path,
                 frameworkURL.path,
                 "send",
-                String(command.rawValue),
+                String(command.rawValue)
             ]
         )
 

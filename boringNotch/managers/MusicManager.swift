@@ -29,8 +29,7 @@ struct SpotifyFallbackExplanationPresenter: SpotifyFallbackExplaining {
         alert.addButton(withTitle: "Not Now")
 
         if let window = NSApp.keyWindow
-            ?? NSApp.windows.first(where: { $0.isVisible && $0.styleMask.contains(.titled) })
-        {
+            ?? NSApp.windows.first(where: { $0.isVisible && $0.styleMask.contains(.titled) }) {
             return await withCheckedContinuation { continuation in
                 alert.beginSheetModal(for: window) { response in
                     continuation.resume(returning: response == .alertFirstButtonReturn)
@@ -71,10 +70,10 @@ final class MusicManager: ObservableObject {
     @Published var isTransitioning = false
 
     init(
-        spotifyFallbackExplainer: any SpotifyFallbackExplaining =
-            SpotifyFallbackExplanationPresenter()
+        spotifyFallbackExplainer: (any SpotifyFallbackExplaining)? = nil
     ) {
         self.spotifyFallbackExplainer = spotifyFallbackExplainer
+            ?? SpotifyFallbackExplanationPresenter()
 
         NSWorkspace.shared.notificationCenter.publisher(
             for: NSWorkspace.didLaunchApplicationNotification

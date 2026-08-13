@@ -45,12 +45,12 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
 
     deinit {
         streamTask?.cancel()
-        
+
         if let pipeHandler = self.pipeHandler {
             Task { await pipeHandler.close()
             }
         }
-        
+
         if let process = self.process {
             Task {
                 await MediaRemoteProcessTerminator.stopAndReap(process)
@@ -85,7 +85,7 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
     func isActive() -> Bool {
         return !integrationFailed
     }
-    
+
     // MARK: - Setup Methods
     private func setupNowPlayingObserver() async {
         let process = Process()
@@ -96,14 +96,14 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
             failIntegration()
             return
         }
-        
+
         process.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
         process.arguments = [scriptURL.path, frameworkPath, "stream"]
-        
+
         let pipeHandler = JSONLinesPipeHandler()
         process.standardOutput = await pipeHandler.getPipe()
         process.standardError = FileHandle.nullDevice
-        
+
         self.process = process
         self.pipeHandler = pipeHandler
 
@@ -168,16 +168,16 @@ actor JSONLinesPipeHandler {
     private let pipe: Pipe
     private let fileHandle: FileHandle
     private var buffer = ""
-    
+
     init() {
         self.pipe = Pipe()
         self.fileHandle = pipe.fileHandleForReading
     }
-    
+
     func getPipe() -> Pipe {
         return pipe
     }
-    
+
     func readJSONLines<T: Decodable>(
         as type: T.Type,
         onLine: @escaping (T) async -> Void
@@ -186,19 +186,19 @@ actor JSONLinesPipeHandler {
             await onLine(decodedObject)
         }
     }
-    
+
     private func processLines<T: Decodable>(as type: T.Type, onLine: @escaping (T) async -> Void) async throws {
         while true {
             let data = try await readData()
             guard !data.isEmpty else { break }
-            
+
             if let chunk = String(data: data, encoding: .utf8) {
                 buffer.append(chunk)
-                
+
                 while let range = buffer.range(of: "\n") {
                     let line = String(buffer[..<range.lowerBound])
                     buffer = String(buffer[range.upperBound...])
-                    
+
                     if !line.isEmpty {
                         await processJSONLine(line, as: type, onLine: onLine)
                     }
@@ -206,7 +206,7 @@ actor JSONLinesPipeHandler {
             }
         }
     }
-    
+
     private func processJSONLine<T: Decodable>(_ line: String, as type: T.Type, onLine: @escaping (T) async -> Void) async {
         guard let data = line.data(using: .utf8) else {
             return
@@ -218,10 +218,10 @@ actor JSONLinesPipeHandler {
             // Ignore lines that can't be decoded
         }
     }
-    
+
     private func readData() async throws -> Data {
         return try await withCheckedThrowingContinuation { continuation in
-            
+
             fileHandle.readabilityHandler = { handle in
                 let data = handle.availableData
                 handle.readabilityHandler = nil
@@ -229,7 +229,7 @@ actor JSONLinesPipeHandler {
             }
         }
     }
-    
+
     func close() async {
         do {
             fileHandle.readabilityHandler = nil

@@ -11,10 +11,11 @@ enum MediaSourceSelection: Equatable {
     case unavailable
 }
 
-struct SpotifyFallbackActivationGate {
+@MainActor
+final class SpotifyFallbackActivationGate {
     private var approval: Bool?
 
-    mutating func permitsActivation(
+    func permitsActivation(
         isSpotifyRunning: () -> Bool,
         requestApproval: () async -> Bool
     ) async -> Bool {

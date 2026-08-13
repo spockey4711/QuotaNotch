@@ -208,7 +208,7 @@ mediaremote-adapter.pl sha256:             9ac5ed4532ad78431a85dd30e353efeca8439
 
 MediaRemoteAdapter explains that direct MediaRemote access stopped working for ordinary app processes on macOS 15.4. Its workaround invokes the system Perl executable, dynamically loads the bundled helper framework, and streams JSON updates. Its `test` command returns `0` when the adapter is functional and supports a safe fallback decision.
 
-Boring Notch also dynamically loads Apple's private `MediaRemote.framework` to send playback commands. This is not a public macOS API. QuotaNotch must document the private API, remain outside the Mac App Store, and expect future macOS updates to break it.
+QuotaNotch uses the adapter script both to stream metadata and to send playback commands. Each command runs asynchronously as a fixed-argument adapter process, and the script dynamically loads Apple's private `MediaRemote.framework`. This is not a public macOS API, so QuotaNotch remains outside the Mac App Store and future macOS updates can break the integration.
 
 Primary sources:
 
@@ -221,7 +221,7 @@ Primary sources:
 
 The pinned Spotify controller uses AppleScript for both metadata and playback commands. The application declares an Apple Events usage description. QuotaNotch V1 is non-sandboxed and has no app entitlement file, but macOS Transparency, Consent, and Control still requires user consent before controlling Spotify.
 
-The implementation must add a preflight explanation owned by QuotaNotch. It must not instantiate or query the Spotify AppleScript controller until Spotify is running and the generic adapter has failed. A declined permission must disable only Spotify fallback behavior.
+QuotaNotch presents its own preflight explanation before the operating-system permission request. It does not instantiate or query the Spotify AppleScript controller until Spotify is running and the generic adapter has failed. Declining the explanation disables only Spotify fallback behavior.
 
 Primary sources:
 
@@ -328,7 +328,7 @@ The CodexBar CLI is explicitly not part of this inventory because it remains a s
 - The Spotify route sends Apple Events and can trigger a macOS Automation consent prompt.
 - CodexBar can choose its own authenticated data source, but QuotaNotch itself performs no provider network or credential access.
 - QuotaNotch V1 remains non-sandboxed because it launches a user-selected external CLI, invokes the adapter, and supports AppleScript.
-- Every external process receives a fixed argument array and no shell. CodexBar queries must enforce the 30-second deadline and output-size limit defined above; the adapter health check has a 10-second timeout, while its media stream remains active until controller teardown.
+- Every external process receives a fixed argument array and no shell. CodexBar queries must enforce the 30-second deadline and output-size limit defined above. The adapter health check has a 10-second timeout, each playback command has a 5-second timeout, and the media stream remains active until controller teardown.
 - Raw stdout exists only long enough to validate and project the accepted fields. Raw stderr is discarded and never persisted.
 
 ## Upgrade gates

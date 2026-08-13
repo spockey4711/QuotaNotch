@@ -49,7 +49,7 @@ struct MusicPlayerView: View {
                     if !musicManager.artistName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         Text(musicManager.artistName)
                             .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.white.opacity(0.65))
                             .lineLimit(1)
                     }
                 }

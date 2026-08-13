@@ -113,7 +113,7 @@ enum LegacyPreferenceCleaner {
         "toggleSneakPeek",
         "useCustomAccentColor",
         "useMusicVisualizer",
-        "waitInterval",
+        "waitInterval"
     ]
 
     static func clear(from defaults: UserDefaults = .standard) {

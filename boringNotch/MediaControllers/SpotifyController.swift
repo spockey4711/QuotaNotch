@@ -14,13 +14,13 @@ class SpotifyController: MediaControllerProtocol {
     @Published private var playbackState: PlaybackState = PlaybackState(
         bundleIdentifier: "com.spotify.client"
     )
-    
+
     var playbackStatePublisher: AnyPublisher<PlaybackState, Never> {
         $playbackState.eraseToAnyPublisher()
     }
 
     private var notificationTask: Task<Void, Never>?
-    
+
     // Constant for time between command and update
     private let commandUpdateDelay: Duration = .milliseconds(25)
 
@@ -29,7 +29,7 @@ class SpotifyController: MediaControllerProtocol {
     private var loadedArtworkKey: SpotifyArtworkKey?
     private var artworkLoadGeneration: UInt = 0
     private var artworkFetchTask: Task<Void, Never>?
-    
+
     init() {
         setupPlaybackStateChangeObserver()
         Task {
@@ -38,24 +38,24 @@ class SpotifyController: MediaControllerProtocol {
             }
         }
     }
-    
+
     private func setupPlaybackStateChangeObserver() {
         notificationTask = Task { @Sendable [weak self] in
             let notifications = DistributedNotificationCenter.default().notifications(
                 named: NSNotification.Name("com.spotify.client.PlaybackStateChanged")
             )
-            
+
             for await _ in notifications {
                 await self?.updatePlaybackInfo()
             }
         }
     }
-    
+
     deinit {
         notificationTask?.cancel()
         artworkFetchTask?.cancel()
     }
-    
+
     // MARK: - Protocol Implementation
     func play() async { await executeCommand("play") }
     func pause() async { await executeCommand("pause") }
@@ -64,11 +64,11 @@ class SpotifyController: MediaControllerProtocol {
     func previousTrack() async {
         await executeAndRefresh("previous track")
     }
-    
+
     func isActive() -> Bool {
         NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == playbackState.bundleIdentifier }
     }
-    
+
     func updatePlaybackInfo() async {
         let refreshToken = refreshGate.begin()
         guard let fetchedDescriptor = try? await fetchPlaybackInfoAsync() else { return }
@@ -76,14 +76,14 @@ class SpotifyController: MediaControllerProtocol {
             return
         }
         guard descriptor.numberOfItems >= 6 else { return }
-        
+
         let hasMedia = descriptor.atIndex(1)?.booleanValue ?? false
         let isPlaying = descriptor.atIndex(2)?.booleanValue ?? false
         let currentTrack = descriptor.atIndex(3)?.stringValue ?? "Unknown"
         let currentTrackArtist = descriptor.atIndex(4)?.stringValue ?? "Unknown"
         let currentTrackAlbum = descriptor.atIndex(5)?.stringValue ?? "Unknown"
         let artworkURL = descriptor.atIndex(6)?.stringValue ?? ""
-        
+
         var state = PlaybackState(
             hasMedia: hasMedia,
             bundleIdentifier: "com.spotify.client",
@@ -142,9 +142,9 @@ class SpotifyController: MediaControllerProtocol {
             }
         }
     }
-    
+
 // MARK: - Private Methods
-    
+
     private func executeCommand(_ command: String) async {
         let script = "tell application \"Spotify\" to \(command)"
         try? await AppleScriptHelper.executeVoid(script)
@@ -155,7 +155,7 @@ class SpotifyController: MediaControllerProtocol {
         try? await Task.sleep(for: commandUpdateDelay)
         await updatePlaybackInfo()
     }
-    
+
     private func fetchPlaybackInfoAsync() async throws -> NSAppleEventDescriptor? {
         let script = """
         tell application "Spotify"
@@ -172,8 +172,8 @@ class SpotifyController: MediaControllerProtocol {
             end try
         end tell
         """
-        
+
         return try await AppleScriptHelper.execute(script)
     }
-    
+
 }

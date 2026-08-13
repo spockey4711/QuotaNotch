@@ -1,8 +1,8 @@
 # Dependencies and runtime capabilities
 
-**Updated:** 2026-08-11
+**Updated:** 2026-08-13
 
-**Applies to:** QuotaNotch after the issue #5 upstream cleanup
+**Applies to:** QuotaNotch after the issue #6 generic Now Playing implementation
 
 This is the committed inventory of every third-party package, copied component, embedded binary, and external runtime integration that remains in the project. `QuotaNotch.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved` is the machine-readable source of truth for resolved Swift package versions.
 
@@ -25,7 +25,7 @@ The package graph contains no Sparkle, Lottie, Pow, AsyncXPCConnection, SwiftUII
 | Component | Version | Purpose | License |
 | --- | ---: | --- | --- |
 | [Boring Notch](https://github.com/TheBoredTeam/boring.notch) | v2.7.3, commit `16b0f11f51c79d42e27c10d77fd9e53c11410fdb` | GPLv3 fork foundation for the retained notch, media, and display implementation | GPL-3.0 |
-| [MediaRemoteAdapter](https://github.com/ungive/mediaremote-adapter/tree/v0.7.2) script | v0.7.2 | Starts and checks the generic Now Playing adapter on macOS 15.4 or newer | BSD-3-Clause |
+| [MediaRemoteAdapter](https://github.com/ungive/mediaremote-adapter/tree/v0.7.2) script | v0.7.2 | Checks, streams, and controls generic Now Playing on macOS 15.4 or newer | BSD-3-Clause |
 | MediaRemoteAdapter framework | bundle 0.1.0, pinned v0.7.2 artifact | Embedded universal framework loaded by the adapter script | BSD-3-Clause |
 | MediaRemoteAdapterTestClient | pinned v0.7.2 artifact | Embedded universal executable used by the adapter health check | BSD-3-Clause |
 | DynamicNotchKit-derived code | upstream v2.7.3 snapshot | Notch geometry retained in `NotchShape.swift` | MIT |
@@ -47,7 +47,7 @@ mediaremote-adapter.pl               9ac5ed4532ad78431a85dd30e353efeca84391c4b84
 | CodexBar CLI | 0.49.2 minimum, optional and separately installed | Future Codex and Claude usage source; no CodexBar binary or source is embedded | MIT |
 | Apple Music | Version supplied with macOS 14+ | Retained upstream AppleScript media controller code; not selected by the V1 media-source policy | Apple platform terms; not redistributed |
 | Spotify | User-installed version | Retained direct AppleScript media controller | Spotify terms; not redistributed |
-| [Pear Desktop YouTube Music API](https://github.com/pear-devs/pear-desktop) | User-installed, not pinned by the inherited v2.7.3 controller | Retained upstream media controller pending the primary-media work in issues #6 and #7 | MIT; not redistributed |
+| [Pear Desktop YouTube Music API](https://github.com/pear-devs/pear-desktop) | User-installed, not pinned by the inherited v2.7.3 controller | Retained upstream media controller code; not selected by the V1 media-source policy | MIT; not redistributed |
 | Apple `MediaRemote.framework` | Version supplied by macOS 15.4+ | Generic Now Playing metadata and commands | Apple platform terms; private API and not Mac App Store compatible |
 | Apple `/usr/bin/perl` | Version supplied by macOS 14+ | Runs the fixed-argument MediaRemoteAdapter script | Artistic-1.0 or GPL-1.0-or-later; not redistributed |
 | macOS AppKit, SwiftUI, Foundation, Core Graphics, and related frameworks | Version supplied by macOS 14+ | Native application, window, media, and display behavior | Apple SDK and platform terms |

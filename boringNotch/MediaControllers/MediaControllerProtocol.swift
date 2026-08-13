@@ -17,7 +17,7 @@ enum MediaControllerFailure: Equatable {
 protocol MediaControllerProtocol: ObservableObject {
     var playbackStatePublisher: AnyPublisher<PlaybackState, Never> { get }
     var failurePublisher: AnyPublisher<MediaControllerFailure, Never> { get }
-    
+
     func play() async
     func pause() async
     func nextTrack() async

@@ -255,7 +255,7 @@ final class NowPlayingBehaviorTests: XCTestCase {
             [
                 invocation(commandID: 5),
                 invocation(commandID: 2),
-                invocation(commandID: 4),
+                invocation(commandID: 4)
             ]
         )
     }
@@ -528,9 +528,10 @@ final class NowPlayingBehaviorTests: XCTestCase {
         )
     }
 
+    @MainActor
     func testSpotifyFallbackExplainsBeforeActivation() async {
         var events: [String] = []
-        var gate = SpotifyFallbackActivationGate()
+        let gate = SpotifyFallbackActivationGate()
 
         let permitted = await gate.permitsActivation(
             isSpotifyRunning: {
@@ -550,9 +551,10 @@ final class NowPlayingBehaviorTests: XCTestCase {
         XCTAssertEqual(events, ["running", "explanation", "running", "factory"])
     }
 
+    @MainActor
     func testSpotifyFallbackDoesNotExplainOrActivateWhenSpotifyIsAbsent() async {
         var events: [String] = []
-        var gate = SpotifyFallbackActivationGate()
+        let gate = SpotifyFallbackActivationGate()
 
         let permitted = await gate.permitsActivation(
             isSpotifyRunning: {
@@ -583,7 +585,7 @@ final class NowPlayingBehaviorTests: XCTestCase {
                 "/app/mediaremote-adapter.pl",
                 "/app/MediaRemoteAdapter.framework",
                 "send",
-                String(commandID),
+                String(commandID)
             ]
         )
     }
