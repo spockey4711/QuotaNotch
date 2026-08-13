@@ -4,6 +4,7 @@
 //
 
 import Defaults
+import Foundation
 import SwiftUI
 
 private let availableDirectories = FileManager.default.urls(
@@ -20,18 +21,6 @@ enum HideNotchOption: String, Defaults.Serializable {
     case always
     case nowPlayingOnly
     case never
-}
-
-extension Notification.Name {
-}
-
-enum MediaControllerType: String, CaseIterable, Identifiable, Defaults.Serializable {
-    case nowPlaying = "Now Playing"
-    case appleMusic = "Apple Music"
-    case spotify = "Spotify"
-    case youtubeMusic = "YouTube Music"
-
-    var id: String { rawValue }
 }
 
 extension Defaults.Keys {
@@ -53,16 +42,7 @@ extension Defaults.Keys {
     static let notchHeight = Key<CGFloat>("notchHeight", default: 32)
 
     // Internal media behavior. These are not configurable appearance or interaction options.
-    static let waitInterval = Key<Double>("waitInterval", default: 3)
     static let hideNotchOption = Key<HideNotchOption>("hideNotchOption", default: .nowPlayingOnly)
-    static let mediaController = Key<MediaControllerType>("mediaController", default: defaultMediaController)
-
-    static var defaultMediaController: MediaControllerType {
-        if #available(macOS 15.4, *) {
-            return .nowPlaying
-        }
-        return .appleMusic
-    }
 
     static let didClearLegacyURLCacheV1 = Key<Bool>("didClearLegacyURLCache_v1", default: false)
 }

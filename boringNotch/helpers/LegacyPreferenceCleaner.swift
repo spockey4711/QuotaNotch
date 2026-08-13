@@ -6,7 +6,7 @@
 import Foundation
 
 enum LegacyPreferenceCleaner {
-    /// Keys owned by upstream features removed during the QuotaNotch reduction.
+    /// Keys owned by upstream features or obsolete QuotaNotch policy state.
     /// Clearing them on every launch is idempotent and prevents stale serialized
     /// values from becoming active if a dependency later reuses the same key.
     static let removedKeys: Set<String> = [
@@ -76,6 +76,7 @@ enum LegacyPreferenceCleaner {
         "increaseBacklight",
         "inlineHUD",
         "lightingEffect",
+        "mediaController",
         "mirrorShape",
         "musicControlSlotLimit",
         "musicControlSlots",
@@ -112,6 +113,7 @@ enum LegacyPreferenceCleaner {
         "toggleSneakPeek",
         "useCustomAccentColor",
         "useMusicVisualizer",
+        "waitInterval",
     ]
 
     static func clear(from defaults: UserDefaults = .standard) {
