@@ -10,7 +10,7 @@ struct NotchHomeView: View {
     let albumArtNamespace: Namespace.ID
 
     private var hasMedia: Bool {
-        musicManager.isPlaying || !musicManager.isPlayerIdle
+        musicManager.hasActiveMedia
     }
 
     var body: some View {
@@ -46,10 +46,12 @@ struct MusicPlayerView: View {
                         .font(.headline)
                         .foregroundStyle(.white)
                         .lineLimit(1)
-                    Text(musicManager.artistName)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    if !musicManager.artistName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Text(musicManager.artistName)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 

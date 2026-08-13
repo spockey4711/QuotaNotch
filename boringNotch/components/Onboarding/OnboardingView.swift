@@ -24,7 +24,9 @@ struct OnboardingView: View {
             case .welcome:
                 WelcomeView {
                     withAnimation(.easeInOut(duration: 0.6)) {
-                        step = .musicPermission
+                        step = GenericNowPlayingPolicy.isSupported()
+                            ? .finished
+                            : .musicPermission
                     }
                 }
                 .transition(.opacity)

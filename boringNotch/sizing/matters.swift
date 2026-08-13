@@ -11,7 +11,12 @@ import SwiftUI
 
 let shadowPadding: CGFloat = 20
 let openNotchSize: CGSize = .init(width: 640, height: 190)
+let openNotchHeaderSize: CGSize = .init(width: openNotchSize.width, height: 64)
 let windowSize: CGSize = .init(width: openNotchSize.width, height: openNotchSize.height + shadowPadding)
+
+func getOpenNotchSize(hasMedia: Bool) -> CGSize {
+    hasMedia ? openNotchSize : openNotchHeaderSize
+}
 let cornerRadiusInsets: (opened: (top: CGFloat, bottom: CGFloat), closed: (top: CGFloat, bottom: CGFloat)) = (opened: (top: 19, bottom: 24), closed: (top: 6, bottom: 14))
 
 enum MusicPlayerImageSizes {

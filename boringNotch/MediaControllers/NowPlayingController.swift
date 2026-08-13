@@ -14,17 +14,14 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
     func updatePlaybackInfo() async {}
 
     // MARK: - Properties
-    @Published private(set) var playbackState: PlaybackState = .init(
-        bundleIdentifier: "com.apple.Music"
-    )
+    @Published private(set) var playbackState = PlaybackState()
 
     var playbackStatePublisher: AnyPublisher<PlaybackState, Never> {
         $playbackState.eraseToAnyPublisher()
     }
 
     // MARK: - Media Remote Functions
-    private let mediaRemoteBundle: CFBundle
-    private let MRMediaRemoteSendCommandFunction: @convention(c) (Int, AnyObject?) -> Void
+    private let commandSender: MediaRemoteCommandSender
 
     private var process: Process?
     private var pipeHandler: JSONLinesPipeHandler?
@@ -32,18 +29,8 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
 
     // MARK: - Initialization
     init?() {
-        guard
-            let bundle = CFBundleCreate(
-                kCFAllocatorDefault,
-                NSURL(fileURLWithPath: "/System/Library/PrivateFrameworks/MediaRemote.framework")),
-            let MRMediaRemoteSendCommandPointer = CFBundleGetFunctionPointerForName(
-                bundle, "MRMediaRemoteSendCommand" as CFString)
-            
-        else { return nil }
-
-        mediaRemoteBundle = bundle
-        MRMediaRemoteSendCommandFunction = unsafeBitCast(
-            MRMediaRemoteSendCommandPointer, to: (@convention(c) (Int, AnyObject?) -> Void).self)
+        guard let commandSender = MediaRemoteCommandSender() else { return nil }
+        self.commandSender = commandSender
 
         Task { await setupNowPlayingObserver() }
     }
@@ -56,11 +43,8 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
             }
         }
         
-        if let process = self.process {
-            if process.isRunning {
-                process.terminate()
-                process.waitUntilExit()
-            }
+        if let process = self.process, process.isRunning {
+            process.terminate()
         }
 
         self.process = nil
@@ -69,23 +53,23 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
 
     // MARK: - Protocol Implementation
     func play() async {
-        MRMediaRemoteSendCommandFunction(0, nil)
+        await commandSender.send(.play)
     }
 
     func pause() async {
-        MRMediaRemoteSendCommandFunction(1, nil)
+        await commandSender.send(.pause)
     }
 
     func togglePlay() async {
-        MRMediaRemoteSendCommandFunction(2, nil)
+        await commandSender.send(.togglePlayPause)
     }
 
     func nextTrack() async {
-        MRMediaRemoteSendCommandFunction(4, nil)
+        await commandSender.send(.next)
     }
 
     func previousTrack() async {
-        MRMediaRemoteSendCommandFunction(5, nil)
+        await commandSender.send(.previous)
     }
 
     func isActive() -> Bool {
@@ -119,7 +103,7 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
                 await self?.processJSONStream()
             }
         } catch {
-            assertionFailure("Failed to launch mediaremote-adapter.pl: \(error)")
+            assertionFailure("Failed to launch the Now Playing adapter")
         }
     }
 
@@ -134,47 +118,46 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
 
     // MARK: - Update Methods
     private func handleAdapterUpdate(_ update: NowPlayingUpdate) async {
-        let payload = update.payload
-        let diff = update.diff ?? false
+        playbackState = NowPlayingStateReducer.reduce(playbackState, with: update)
+    }
+}
 
-        var newPlaybackState = PlaybackState(bundleIdentifier: playbackState.bundleIdentifier)
-        
-        newPlaybackState.title = payload.title ?? (diff ? self.playbackState.title : "")
-        newPlaybackState.artist = payload.artist ?? (diff ? self.playbackState.artist : "")
-        newPlaybackState.album = payload.album ?? (diff ? self.playbackState.album : "")
-        if let artworkDataString = payload.artworkData {
-            newPlaybackState.artwork = Data(
-                base64Encoded: artworkDataString.trimmingCharacters(in: .whitespacesAndNewlines)
+private enum MediaRemoteCommand: Int, Sendable {
+    case play = 0
+    case pause = 1
+    case togglePlayPause = 2
+    case next = 4
+    case previous = 5
+}
+
+private actor MediaRemoteCommandSender {
+    private let mediaRemoteBundle: CFBundle
+    private let sendCommand: @convention(c) (Int, AnyObject?) -> Void
+
+    init?() {
+        guard
+            let bundle = CFBundleCreate(
+                kCFAllocatorDefault,
+                NSURL(fileURLWithPath: "/System/Library/PrivateFrameworks/MediaRemote.framework")
+            ),
+            let functionPointer = CFBundleGetFunctionPointerForName(
+                bundle,
+                "MRMediaRemoteSendCommand" as CFString
             )
-        } else if !diff {
-            newPlaybackState.artwork = nil
+        else {
+            return nil
         }
 
-        newPlaybackState.isPlaying = payload.playing ?? (diff ? self.playbackState.isPlaying : false)
-        newPlaybackState.bundleIdentifier = (
-            payload.parentApplicationBundleIdentifier ??
-            payload.bundleIdentifier ??
-            (diff ? self.playbackState.bundleIdentifier : "")
+        mediaRemoteBundle = bundle
+        sendCommand = unsafeBitCast(
+            functionPointer,
+            to: (@convention(c) (Int, AnyObject?) -> Void).self
         )
-        
-        self.playbackState = newPlaybackState
     }
-    
-}
 
-struct NowPlayingUpdate: Codable {
-    let payload: NowPlayingPayload
-    let diff: Bool?
-}
-
-struct NowPlayingPayload: Codable {
-    let title: String?
-    let artist: String?
-    let album: String?
-    let artworkData: String?
-    let playing: Bool?
-    let parentApplicationBundleIdentifier: String?
-    let bundleIdentifier: String?
+    func send(_ command: MediaRemoteCommand) {
+        sendCommand(command.rawValue, nil)
+    }
 }
 
 actor JSONLinesPipeHandler {
@@ -192,12 +175,8 @@ actor JSONLinesPipeHandler {
     }
     
     func readJSONLines<T: Decodable>(as type: T.Type, onLine: @escaping (T) async -> Void) async {
-        do {
-            try await self.processLines(as: type) { decodedObject in
-                await onLine(decodedObject)
-            }
-        } catch {
-            print("Error processing JSON stream: \(error)")
+        try? await processLines(as: type) { decodedObject in
+            await onLine(decodedObject)
         }
     }
     
@@ -250,7 +229,7 @@ actor JSONLinesPipeHandler {
             try fileHandle.close()
             try pipe.fileHandleForWriting.close()
         } catch {
-            print("Error closing pipe handler: \(error)")
+            // The adapter may already have closed either end during teardown.
         }
     }
 }

@@ -47,6 +47,20 @@ class BoringViewModel: NSObject, ObservableObject {
         closedNotchSize = notchSize
 
         setupDetectorObserver()
+        setupMediaObserver()
+    }
+
+    private func setupMediaObserver() {
+        MusicManager.shared.$hasActiveMedia
+            .removeDuplicates()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] hasMedia in
+                guard let self, self.notchState == .open else { return }
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.86)) {
+                    self.notchSize = getOpenNotchSize(hasMedia: hasMedia)
+                }
+            }
+            .store(in: &cancellables)
     }
     
     private func setupDetectorObserver() {
@@ -118,7 +132,7 @@ class BoringViewModel: NSObject, ObservableObject {
     }
 
     func open() {
-        self.notchSize = openNotchSize
+        self.notchSize = getOpenNotchSize(hasMedia: MusicManager.shared.hasActiveMedia)
         self.notchState = .open
         
         // Force music information update when notch is opened

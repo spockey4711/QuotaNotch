@@ -17,6 +17,8 @@ final class MediaChecker: Sendable {
     }
 
     func checkDeprecationStatus() async throws -> Bool {
+        guard GenericNowPlayingPolicy.isSupported() else { return true }
+
         guard let scriptURL = Bundle.main.url(forResource: "mediaremote-adapter", withExtension: "pl"),
               let nowPlayingTestClientPath = Bundle.main.url(forResource: "MediaRemoteAdapterTestClient", withExtension: nil)?.path,
               let frameworkPath = Bundle.main.privateFrameworksPath?.appending("/MediaRemoteAdapter.framework")
@@ -27,6 +29,7 @@ final class MediaChecker: Sendable {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
         process.arguments = [scriptURL.path, frameworkPath, nowPlayingTestClientPath, "test"]
+        process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
 
         do {
@@ -48,20 +51,20 @@ final class MediaChecker: Sendable {
                 }
                 return false // Timed out
             }
-            for try await exited in group {
-                if exited {
-                    group.cancelAll()
-                    return true
-                }
+            guard let exited = try await group.next() else {
+                throw MediaCheckerError.processExecutionFailed
             }
-            throw MediaCheckerError.timeout
+            group.cancelAll()
+            guard exited else {
+                throw MediaCheckerError.timeout
+            }
+            return true
         }
 
         if !didExit {
             throw MediaCheckerError.timeout
         }
 
-        let isDeprecated = process.terminationStatus == 1
-        return isDeprecated
+        return process.terminationStatus != 0
     }
 }
