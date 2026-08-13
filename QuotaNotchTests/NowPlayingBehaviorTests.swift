@@ -241,6 +241,26 @@ final class NowPlayingBehaviorTests: XCTestCase {
         XCTAssertEqual(acceptedState.artwork, Data("current artwork".utf8))
     }
 
+    func testMediaRefreshGateRejectsOlderResultAfterNewerRefreshBegins() {
+        var refreshGate = LatestMediaRefreshGate()
+        let olderRefresh = refreshGate.begin()
+        let latestRefresh = refreshGate.begin()
+        let activeState = PlaybackState(
+            hasMedia: true,
+            bundleIdentifier: "com.spotify.client",
+            isPlaying: true,
+            title: "Old track"
+        )
+        let clearedState = PlaybackState(
+            hasMedia: false,
+            bundleIdentifier: "com.spotify.client",
+            title: "Unknown"
+        )
+
+        XCTAssertEqual(refreshGate.accept(clearedState, from: latestRefresh), clearedState)
+        XCTAssertNil(refreshGate.accept(activeState, from: olderRefresh))
+    }
+
     func testGenericNowPlayingSupportStartsAtMacOS15Point4() {
         XCTAssertFalse(
             GenericNowPlayingPolicy.isSupported(

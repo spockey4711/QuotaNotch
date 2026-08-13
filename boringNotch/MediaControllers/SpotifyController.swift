@@ -24,6 +24,7 @@ class SpotifyController: MediaControllerProtocol {
     // Constant for time between command and update
     private let commandUpdateDelay: Duration = .milliseconds(25)
 
+    private var refreshGate = LatestMediaRefreshGate()
     private var currentArtworkKey: SpotifyArtworkKey?
     private var loadedArtworkKey: SpotifyArtworkKey?
     private var artworkLoadGeneration: UInt = 0
@@ -69,7 +70,11 @@ class SpotifyController: MediaControllerProtocol {
     }
     
     func updatePlaybackInfo() async {
-        guard let descriptor = try? await fetchPlaybackInfoAsync() else { return }
+        let refreshToken = refreshGate.begin()
+        guard let fetchedDescriptor = try? await fetchPlaybackInfoAsync() else { return }
+        guard let descriptor = refreshGate.accept(fetchedDescriptor, from: refreshToken) else {
+            return
+        }
         guard descriptor.numberOfItems >= 6 else { return }
         
         let hasMedia = descriptor.atIndex(1)?.booleanValue ?? false

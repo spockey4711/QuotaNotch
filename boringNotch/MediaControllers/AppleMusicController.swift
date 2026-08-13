@@ -18,6 +18,7 @@ class AppleMusicController: MediaControllerProtocol {
     }
 
     private var notificationTask: Task<Void, Never>?
+    private var refreshGate = LatestMediaRefreshGate()
     
     // MARK: - Initialization
     init() {
@@ -72,7 +73,11 @@ class AppleMusicController: MediaControllerProtocol {
     }
 
     func updatePlaybackInfo() async {
-        guard let descriptor = try? await fetchPlaybackInfoAsync() else { return }
+        let refreshToken = refreshGate.begin()
+        guard let fetchedDescriptor = try? await fetchPlaybackInfoAsync() else { return }
+        guard let descriptor = refreshGate.accept(fetchedDescriptor, from: refreshToken) else {
+            return
+        }
         guard descriptor.numberOfItems >= 6 else { return }
         var updatedState = self.playbackState
         
