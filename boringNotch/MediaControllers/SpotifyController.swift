@@ -24,7 +24,9 @@ class SpotifyController: MediaControllerProtocol {
     // Constant for time between command and update
     private let commandUpdateDelay: Duration = .milliseconds(25)
 
-    private var lastArtworkURL: String?
+    private var currentArtworkKey: SpotifyArtworkKey?
+    private var loadedArtworkKey: SpotifyArtworkKey?
+    private var artworkLoadGeneration: UInt = 0
     private var artworkFetchTask: Task<Void, Never>?
     
     init() {
@@ -86,35 +88,51 @@ class SpotifyController: MediaControllerProtocol {
             album: currentTrackAlbum,
             artwork: nil
         )
+        let artworkKey = SpotifyArtworkKey(state: state, artworkURL: artworkURL)
 
-        if artworkURL == lastArtworkURL, let existingArtwork = self.playbackState.artwork {
+        artworkLoadGeneration &+= 1
+        let loadGeneration = artworkLoadGeneration
+        artworkFetchTask?.cancel()
+        artworkFetchTask = nil
+        currentArtworkKey = artworkKey
+
+        if artworkKey == loadedArtworkKey, let existingArtwork = playbackState.artwork {
             state.artwork = existingArtwork
         }
 
-    playbackState = state
+        playbackState = state
 
-        if !artworkURL.isEmpty, let url = URL(string: artworkURL) {
-            guard artworkURL != lastArtworkURL || state.artwork == nil else { return }
-            artworkFetchTask?.cancel()
+        guard
+            state.artwork == nil,
+            let artworkKey,
+            let url = URL(string: artworkKey.artworkURL)
+        else {
+            return
+        }
 
-            let currentState = state
+        artworkFetchTask = Task { [weak self] in
+            guard let self else { return }
 
-            artworkFetchTask = Task {
-                do {
-                    let data = try await ImageService.shared.fetchImageData(from: url)
+            do {
+                let data = try await ImageService.shared.fetchImageData(from: url)
+                try Task.checkCancellation()
 
-                    await MainActor.run { [weak self] in
-                        guard let self = self else { return }
-                        var updatedState = currentState
-                        updatedState.artwork = data
-                        self.playbackState = updatedState
-                        self.lastArtworkURL = artworkURL
-                        self.artworkFetchTask = nil
-                    }
-                } catch {
-                    await MainActor.run { [weak self] in
-                        self?.artworkFetchTask = nil
-                    }
+                guard artworkLoadGeneration == loadGeneration else { return }
+
+                let updatedState = SpotifyArtworkStateReducer.applying(
+                    data,
+                    requestedFor: artworkKey,
+                    currentKey: currentArtworkKey,
+                    to: playbackState
+                )
+                guard updatedState != playbackState else { return }
+
+                playbackState = updatedState
+                loadedArtworkKey = artworkKey
+                artworkFetchTask = nil
+            } catch {
+                if artworkLoadGeneration == loadGeneration {
+                    artworkFetchTask = nil
                 }
             }
         }

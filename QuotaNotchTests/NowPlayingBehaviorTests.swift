@@ -173,6 +173,74 @@ final class NowPlayingBehaviorTests: XCTestCase {
         )
     }
 
+    func testStaleSpotifyArtworkCannotRestoreClearedMedia() {
+        let activeState = PlaybackState(
+            hasMedia: true,
+            bundleIdentifier: "com.spotify.client",
+            isPlaying: true,
+            title: "First track",
+            artist: "Artist",
+            album: "Album"
+        )
+        let request = SpotifyArtworkKey(
+            state: activeState,
+            artworkURL: "https://example.com/first.jpg"
+        )!
+        let clearedState = PlaybackState(
+            hasMedia: false,
+            bundleIdentifier: "com.spotify.client",
+            title: "Unknown",
+            artist: "Unknown",
+            album: "Unknown"
+        )
+
+        let state = SpotifyArtworkStateReducer.applying(
+            Data("stale artwork".utf8),
+            requestedFor: request,
+            currentKey: nil,
+            to: clearedState
+        )
+
+        XCTAssertEqual(state, clearedState)
+        XCTAssertFalse(state.hasMedia)
+        XCTAssertNil(state.artwork)
+    }
+
+    func testSpotifyArtworkAppliesOnlyToMatchingTrackAndURL() {
+        let state = PlaybackState(
+            hasMedia: true,
+            bundleIdentifier: "com.spotify.client",
+            isPlaying: false,
+            title: "Current track",
+            artist: "Artist",
+            album: "Album"
+        )
+        let currentKey = SpotifyArtworkKey(
+            state: state,
+            artworkURL: "https://example.com/current.jpg"
+        )!
+        let staleKey = SpotifyArtworkKey(
+            state: state,
+            artworkURL: "https://example.com/stale.jpg"
+        )!
+
+        let rejectedState = SpotifyArtworkStateReducer.applying(
+            Data("stale artwork".utf8),
+            requestedFor: staleKey,
+            currentKey: currentKey,
+            to: state
+        )
+        let acceptedState = SpotifyArtworkStateReducer.applying(
+            Data("current artwork".utf8),
+            requestedFor: currentKey,
+            currentKey: currentKey,
+            to: state
+        )
+
+        XCTAssertNil(rejectedState.artwork)
+        XCTAssertEqual(acceptedState.artwork, Data("current artwork".utf8))
+    }
+
     func testGenericNowPlayingSupportStartsAtMacOS15Point4() {
         XCTAssertFalse(
             GenericNowPlayingPolicy.isSupported(
