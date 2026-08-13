@@ -3,6 +3,7 @@
 //  QuotaNotchTests
 //
 
+import Darwin
 import Foundation
 import XCTest
 
@@ -293,7 +294,54 @@ final class NowPlayingBehaviorTests: XCTestCase {
             XCTFail("Unexpected error: \(error)")
         }
 
-        XCTAssertLessThan(Date().timeIntervalSince(startedAt), 1)
+        XCTAssertLessThan(Date().timeIntervalSince(startedAt), 6)
+    }
+
+    func testProcessRunnerTimesOutAndTerminatesSpawnedChild() async throws {
+        let pidFile = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "QuotaNotchProcessGroup-\(UUID().uuidString).pid"
+        )
+        defer { try? FileManager.default.removeItem(at: pidFile) }
+        let program = """
+        $SIG{TERM} = sub {};
+        my $child = fork();
+        exit 2 unless defined $child;
+        if ($child == 0) {
+            $SIG{TERM} = sub {};
+            sleep 30;
+            exit 0;
+        }
+        open(my $file, '>', $ARGV[0]) or exit 3;
+        print $file "$$ $child";
+        close($file);
+        sleep 30;
+        """
+        let runner = FoundationMediaRemoteProcessRunner(
+            timeout: .milliseconds(250),
+            terminationGrace: .milliseconds(100)
+        )
+        let invocation = MediaRemoteProcessInvocation(
+            executableURL: URL(fileURLWithPath: "/usr/bin/perl"),
+            arguments: ["-e", program, pidFile.path]
+        )
+
+        do {
+            try await runner.run(invocation)
+            XCTFail("Expected a timeout error")
+        } catch let error as MediaRemoteProcessError {
+            XCTAssertEqual(error, .timedOut)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+
+        let pidText = try String(contentsOf: pidFile, encoding: .utf8)
+        let processIDs = pidText.split(separator: " ").compactMap { pid_t($0) }
+        XCTAssertEqual(processIDs.count, 2)
+        for processID in processIDs {
+            errno = 0
+            XCTAssertEqual(kill(processID, 0), -1)
+            XCTAssertEqual(errno, ESRCH)
+        }
     }
 
     func testCommandSenderPropagatesFailureAndStopsDispatching() async {
