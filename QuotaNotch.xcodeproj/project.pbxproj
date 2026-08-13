@@ -10,6 +10,18 @@
 		A50000000000000000000001 /* LegacyPreferenceCleaner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50000000000000000000002 /* LegacyPreferenceCleaner.swift */; };
 		A50000000000000000000004 /* LegacyPreferenceCleaner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50000000000000000000002 /* LegacyPreferenceCleaner.swift */; };
 		A50000000000000000000005 /* LegacyPreferenceCleanerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50000000000000000000006 /* LegacyPreferenceCleanerTests.swift */; };
+		A60000000000000000000004 /* NowPlayingStateReducer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A60000000000000000000001 /* NowPlayingStateReducer.swift */; };
+		A60000000000000000000005 /* NowPlayingStateReducer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A60000000000000000000001 /* NowPlayingStateReducer.swift */; };
+		A60000000000000000000006 /* GenericNowPlayingPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A60000000000000000000002 /* GenericNowPlayingPolicy.swift */; };
+		A60000000000000000000007 /* GenericNowPlayingPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A60000000000000000000002 /* GenericNowPlayingPolicy.swift */; };
+		A60000000000000000000008 /* PlaybackState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1153BD902D986DB300979FB0 /* PlaybackState.swift */; };
+		A60000000000000000000009 /* NowPlayingBehaviorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A60000000000000000000003 /* NowPlayingBehaviorTests.swift */; };
+		A6000000000000000000000A /* MediaRemoteCommandSender.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6000000000000000000000C /* MediaRemoteCommandSender.swift */; };
+		A6000000000000000000000B /* MediaRemoteCommandSender.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6000000000000000000000C /* MediaRemoteCommandSender.swift */; };
+		A6000000000000000000000D /* SpotifyArtworkState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6000000000000000000000F /* SpotifyArtworkState.swift */; };
+		A6000000000000000000000E /* SpotifyArtworkState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6000000000000000000000F /* SpotifyArtworkState.swift */; };
+		A60000000000000000000010 /* LatestMediaRefreshGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A60000000000000000000012 /* LatestMediaRefreshGate.swift */; };
+		A60000000000000000000011 /* LatestMediaRefreshGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A60000000000000000000012 /* LatestMediaRefreshGate.swift */; };
 		111BEA612ED09B1B0079DD4E /* NSScreen+UUID.swift in Sources */ = {isa = PBXBuildFile; fileRef = 111BEA602ED09B1B0079DD4E /* NSScreen+UUID.swift */; };
 		111BEA6F2ED166E20079DD4E /* MacroVisionKit in Frameworks */ = {isa = PBXBuildFile; productRef = 111BEA6E2ED166E20079DD4E /* MacroVisionKit */; };
 		112B0EB82E30DD0F00562D6C /* MediaRemoteAdapterTestClient in Resources */ = {isa = PBXBuildFile; fileRef = 112B0EB52E30DD0F00562D6C /* MediaRemoteAdapterTestClient */; };
@@ -35,7 +47,6 @@
 		11CC44A22CEE614100C7244B /* BoringViewCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11CC44A12CEE614100C7244B /* BoringViewCoordinator.swift */; };
 		11CFC65B2E097E9D00748C80 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11CFC65A2E097E9D00748C80 /* WelcomeView.swift */; };
 		11CFC65F2E097F2F00748C80 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11CFC65E2E097F2100748C80 /* OnboardingView.swift */; };
-		11CFC6632E09918400748C80 /* MusicControllerSelectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11CFC6622E09917B00748C80 /* MusicControllerSelectionView.swift */; };
 		11CFC6652E09C7B300748C80 /* OnboardingFinishView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11CFC6642E09C7B300748C80 /* OnboardingFinishView.swift */; };
 		11D58EA22E760AE100FA8377 /* ImageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11D58EA12E760AE100FA8377 /* ImageService.swift */; };
 		14288E0C2C6F8EC000B9F80C /* AppIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14288E0B2C6F8EC000B9F80C /* AppIcons.swift */; };
@@ -89,6 +100,12 @@
 		A50000000000000000000002 /* LegacyPreferenceCleaner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyPreferenceCleaner.swift; sourceTree = "<group>"; };
 		A50000000000000000000003 /* QuotaNotchTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = QuotaNotchTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A50000000000000000000006 /* LegacyPreferenceCleanerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyPreferenceCleanerTests.swift; sourceTree = "<group>"; };
+		A60000000000000000000001 /* NowPlayingStateReducer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingStateReducer.swift; sourceTree = "<group>"; };
+		A60000000000000000000002 /* GenericNowPlayingPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenericNowPlayingPolicy.swift; sourceTree = "<group>"; };
+		A60000000000000000000003 /* NowPlayingBehaviorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingBehaviorTests.swift; sourceTree = "<group>"; };
+		A6000000000000000000000C /* MediaRemoteCommandSender.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaRemoteCommandSender.swift; sourceTree = "<group>"; };
+		A6000000000000000000000F /* SpotifyArtworkState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotifyArtworkState.swift; sourceTree = "<group>"; };
+		A60000000000000000000012 /* LatestMediaRefreshGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LatestMediaRefreshGate.swift; sourceTree = "<group>"; };
 		111BEA602ED09B1B0079DD4E /* NSScreen+UUID.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NSScreen+UUID.swift"; sourceTree = "<group>"; };
 		112B0EB32E30DD0F00562D6C /* mediaremote-adapter.pl */ = {isa = PBXFileReference; lastKnownFileType = text.script.perl; path = "mediaremote-adapter.pl"; sourceTree = "<group>"; };
 		112B0EB52E30DD0F00562D6C /* MediaRemoteAdapterTestClient */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.executable"; path = MediaRemoteAdapterTestClient; sourceTree = "<group>"; };
@@ -113,7 +130,6 @@
 		11CC44A12CEE614100C7244B /* BoringViewCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoringViewCoordinator.swift; sourceTree = "<group>"; };
 		11CFC65A2E097E9D00748C80 /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
 		11CFC65E2E097F2100748C80 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
-		11CFC6622E09917B00748C80 /* MusicControllerSelectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicControllerSelectionView.swift; sourceTree = "<group>"; };
 		11CFC6642E09C7B300748C80 /* OnboardingFinishView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingFinishView.swift; sourceTree = "<group>"; };
 		11D58EA12E760AE100FA8377 /* ImageService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageService.swift; sourceTree = "<group>"; };
 		14288E0B2C6F8EC000B9F80C /* AppIcons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIcons.swift; sourceTree = "<group>"; };
@@ -179,6 +195,7 @@
 			isa = PBXGroup;
 			children = (
 				A50000000000000000000006 /* LegacyPreferenceCleanerTests.swift */,
+				A60000000000000000000003 /* NowPlayingBehaviorTests.swift */,
 			);
 			path = QuotaNotchTests;
 			sourceTree = "<group>";
@@ -226,6 +243,8 @@
 			isa = PBXGroup;
 			children = (
 				11A45C782E34E63100CEB175 /* MediaChecker.swift */,
+				A60000000000000000000002 /* GenericNowPlayingPolicy.swift */,
+				A6000000000000000000000C /* MediaRemoteCommandSender.swift */,
 				A50000000000000000000002 /* LegacyPreferenceCleaner.swift */,
 				1153BD972D9881F900979FB0 /* AppleScriptHelper.swift */,
 				5955950C2E900ED800C66711 /* ApplicationRelauncher.swift */,
@@ -359,6 +378,9 @@
 			isa = PBXGroup;
 			children = (
 				B19016232CC15B4D00E3F12E /* Constants.swift */,
+				A60000000000000000000012 /* LatestMediaRefreshGate.swift */,
+				A60000000000000000000001 /* NowPlayingStateReducer.swift */,
+				A6000000000000000000000F /* SpotifyArtworkState.swift */,
 				14D570C82C5F38890011E668 /* BoringViewModel.swift */,
 				1153BD902D986DB300979FB0 /* PlaybackState.swift */,
 			);
@@ -384,7 +406,6 @@
 			isa = PBXGroup;
 			children = (
 				11CFC6642E09C7B300748C80 /* OnboardingFinishView.swift */,
-				11CFC6622E09917B00748C80 /* MusicControllerSelectionView.swift */,
 				11CFC65E2E097F2100748C80 /* OnboardingView.swift */,
 				11CFC65A2E097E9D00748C80 /* WelcomeView.swift */,
 			);
@@ -577,6 +598,13 @@
 			files = (
 				A50000000000000000000004 /* LegacyPreferenceCleaner.swift in Sources */,
 				A50000000000000000000005 /* LegacyPreferenceCleanerTests.swift in Sources */,
+				A60000000000000000000005 /* NowPlayingStateReducer.swift in Sources */,
+				A60000000000000000000007 /* GenericNowPlayingPolicy.swift in Sources */,
+				A60000000000000000000008 /* PlaybackState.swift in Sources */,
+				A60000000000000000000009 /* NowPlayingBehaviorTests.swift in Sources */,
+				A6000000000000000000000B /* MediaRemoteCommandSender.swift in Sources */,
+				A6000000000000000000000E /* SpotifyArtworkState.swift in Sources */,
+				A60000000000000000000011 /* LatestMediaRefreshGate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -585,6 +613,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				A50000000000000000000001 /* LegacyPreferenceCleaner.swift in Sources */,
+				A60000000000000000000004 /* NowPlayingStateReducer.swift in Sources */,
+				A60000000000000000000006 /* GenericNowPlayingPolicy.swift in Sources */,
+				A6000000000000000000000A /* MediaRemoteCommandSender.swift in Sources */,
+				A6000000000000000000000D /* SpotifyArtworkState.swift in Sources */,
+				A60000000000000000000010 /* LatestMediaRefreshGate.swift in Sources */,
 				5955950D2E900ED800C66711 /* ApplicationRelauncher.swift in Sources */,
 				147163982C5D35B70068B555 /* MusicVisualizer.swift in Sources */,
 				11CC44A22CEE614100C7244B /* BoringViewCoordinator.swift in Sources */,
@@ -631,7 +664,6 @@
 				11D58EA22E760AE100FA8377 /* ImageService.swift in Sources */,
 				14288E0C2C6F8EC000B9F80C /* AppIcons.swift in Sources */,
 				B19016242CC15B5000E3F12E /* Constants.swift in Sources */,
-				11CFC6632E09918400748C80 /* MusicControllerSelectionView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

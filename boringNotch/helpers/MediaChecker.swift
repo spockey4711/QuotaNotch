@@ -8,15 +8,26 @@
 import Foundation
 
 @MainActor
-final class MediaChecker: Sendable {
+final class MediaChecker {
 
     enum MediaCheckerError: Error {
         case missingResources
         case processExecutionFailed
-        case timeout
+    }
+
+    private let processRunner: any MediaRemoteProcessRunning
+
+    init(
+        processRunner: any MediaRemoteProcessRunning = FoundationMediaRemoteProcessRunner(
+            timeout: .seconds(10)
+        )
+    ) {
+        self.processRunner = processRunner
     }
 
     func checkDeprecationStatus() async throws -> Bool {
+        guard GenericNowPlayingPolicy.isSupported() else { return true }
+
         guard let scriptURL = Bundle.main.url(forResource: "mediaremote-adapter", withExtension: "pl"),
               let nowPlayingTestClientPath = Bundle.main.url(forResource: "MediaRemoteAdapterTestClient", withExtension: nil)?.path,
               let frameworkPath = Bundle.main.privateFrameworksPath?.appending("/MediaRemoteAdapter.framework")
@@ -24,44 +35,17 @@ final class MediaChecker: Sendable {
             throw MediaCheckerError.missingResources
         }
 
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
-        process.arguments = [scriptURL.path, frameworkPath, nowPlayingTestClientPath, "test"]
-        process.standardError = FileHandle.nullDevice
+        let invocation = MediaRemoteProcessInvocation(
+            executableURL: URL(fileURLWithPath: "/usr/bin/perl"),
+            arguments: [scriptURL.path, frameworkPath, nowPlayingTestClientPath, "test"]
+        )
 
         do {
-            try process.run()
+            try await processRunner.run(invocation)
         } catch {
             throw MediaCheckerError.processExecutionFailed
         }
 
-        // Timeout after 10 seconds
-        let didExit: Bool = try await withThrowingTaskGroup(of: Bool.self) { group in
-            group.addTask {
-                process.waitUntilExit()
-                return true
-            }
-            group.addTask {
-                try await Task.sleep(for: .seconds(10))
-                if process.isRunning {
-                    process.terminate()
-                }
-                return false // Timed out
-            }
-            for try await exited in group {
-                if exited {
-                    group.cancelAll()
-                    return true
-                }
-            }
-            throw MediaCheckerError.timeout
-        }
-
-        if !didExit {
-            throw MediaCheckerError.timeout
-        }
-
-        let isDeprecated = process.terminationStatus == 1
-        return isDeprecated
+        return false
     }
 }

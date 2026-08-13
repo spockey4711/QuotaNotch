@@ -56,4 +56,18 @@ final class LegacyPreferenceCleanerTests: XCTestCase {
 
         XCTAssertNil(defaults.object(forKey: "NSWindow Frame SUUpdateAlert2"))
     }
+
+    func testClearRemovesObsoleteMediaPolicyPreferences() throws {
+        let suiteName = "LegacyPreferenceCleanerTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        defaults.set("Spotify", forKey: "mediaController")
+        defaults.set(3.0, forKey: "waitInterval")
+
+        LegacyPreferenceCleaner.clear(from: defaults)
+
+        XCTAssertNil(defaults.object(forKey: "mediaController"))
+        XCTAssertNil(defaults.object(forKey: "waitInterval"))
+    }
 }

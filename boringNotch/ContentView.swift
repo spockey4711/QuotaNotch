@@ -47,7 +47,7 @@ struct ContentView: View {
     }
 
     private var hasMedia: Bool {
-        musicManager.isPlaying || !musicManager.isPlayerIdle
+        musicManager.hasActiveMedia
     }
 
     private var topSafeAreaInset: CGFloat {
