@@ -17,6 +17,7 @@ final class NowPlayingBehaviorTests: XCTestCase {
                 "album": "Test album",
                 "artworkData": "YXJ0",
                 "playing": true,
+                "bundleIdentifier": "com.example.player.session",
                 "parentApplicationBundleIdentifier": "com.example.player"
               },
               "diff": false
@@ -37,6 +38,7 @@ final class NowPlayingBehaviorTests: XCTestCase {
 
     func testDiffPreservesMetadataAndArtworkWhileUpdatingPlayback() throws {
         let current = PlaybackState(
+            hasMedia: true,
             bundleIdentifier: "com.example.player",
             isPlaying: true,
             title: "Test title",
@@ -64,6 +66,7 @@ final class NowPlayingBehaviorTests: XCTestCase {
 
     func testDiffCanExplicitlyClearMetadataAndArtwork() throws {
         let current = PlaybackState(
+            hasMedia: true,
             bundleIdentifier: "com.example.player",
             isPlaying: false,
             title: "Test title",
@@ -99,6 +102,7 @@ final class NowPlayingBehaviorTests: XCTestCase {
 
     func testFullUpdateWithoutMetadataClearsActiveMedia() throws {
         let current = PlaybackState(
+            hasMedia: true,
             bundleIdentifier: "com.example.player",
             isPlaying: false,
             title: "Test title",
@@ -124,10 +128,49 @@ final class NowPlayingBehaviorTests: XCTestCase {
         XCTAssertEqual(state.bundleIdentifier, "")
     }
 
-    func testWhitespaceOnlyTitleIsNotActiveMedia() {
-        let state = PlaybackState(title: "  \n  ")
+    func testPresentationSentinelsCannotMarkMediaAvailable() {
+        let state = PlaybackState(
+            hasMedia: false,
+            title: "Not Playing",
+            artist: "Unknown"
+        )
 
         XCTAssertFalse(state.hasMedia)
+    }
+
+    func testAvailabilityIsIndependentOfPresentationTitle() {
+        let state = PlaybackState(
+            hasMedia: true,
+            bundleIdentifier: "com.example.player",
+            isPlaying: false,
+            title: ""
+        )
+
+        XCTAssertTrue(state.hasMedia)
+    }
+
+    func testControlCommandsDispatchThroughAdapterProcess() async {
+        let processRunner = RecordingMediaRemoteProcessRunner()
+        let sender = MediaRemoteCommandSender(
+            executableURL: URL(fileURLWithPath: "/usr/bin/perl"),
+            scriptURL: URL(fileURLWithPath: "/app/mediaremote-adapter.pl"),
+            frameworkURL: URL(fileURLWithPath: "/app/MediaRemoteAdapter.framework"),
+            processRunner: processRunner
+        )
+
+        await sender.send(.previous)
+        await sender.send(.togglePlayPause)
+        await sender.send(.next)
+
+        let invocations = await processRunner.recordedInvocations()
+        XCTAssertEqual(
+            invocations,
+            [
+                invocation(commandID: 5),
+                invocation(commandID: 2),
+                invocation(commandID: 4),
+            ]
+        )
     }
 
     func testGenericNowPlayingSupportStartsAtMacOS15Point4() {
@@ -167,5 +210,29 @@ final class NowPlayingBehaviorTests: XCTestCase {
 
     private func decodeUpdate(_ json: String) throws -> NowPlayingUpdate {
         try JSONDecoder().decode(NowPlayingUpdate.self, from: Data(json.utf8))
+    }
+
+    private func invocation(commandID: Int) -> MediaRemoteProcessInvocation {
+        MediaRemoteProcessInvocation(
+            executableURL: URL(fileURLWithPath: "/usr/bin/perl"),
+            arguments: [
+                "/app/mediaremote-adapter.pl",
+                "/app/MediaRemoteAdapter.framework",
+                "send",
+                String(commandID),
+            ]
+        )
+    }
+}
+
+private actor RecordingMediaRemoteProcessRunner: MediaRemoteProcessRunning {
+    private var invocations: [MediaRemoteProcessInvocation] = []
+
+    func run(_ invocation: MediaRemoteProcessInvocation) {
+        invocations.append(invocation)
+    }
+
+    func recordedInvocations() -> [MediaRemoteProcessInvocation] {
+        invocations
     }
 }

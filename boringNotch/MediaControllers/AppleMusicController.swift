@@ -73,14 +73,15 @@ class AppleMusicController: MediaControllerProtocol {
 
     func updatePlaybackInfo() async {
         guard let descriptor = try? await fetchPlaybackInfoAsync() else { return }
-        guard descriptor.numberOfItems >= 5 else { return }
+        guard descriptor.numberOfItems >= 6 else { return }
         var updatedState = self.playbackState
         
-        updatedState.isPlaying = descriptor.atIndex(1)?.booleanValue ?? false
-        updatedState.title = descriptor.atIndex(2)?.stringValue ?? "Unknown"
-        updatedState.artist = descriptor.atIndex(3)?.stringValue ?? "Unknown"
-        updatedState.album = descriptor.atIndex(4)?.stringValue ?? "Unknown"
-        updatedState.artwork = descriptor.atIndex(5)?.data as Data?
+        updatedState.hasMedia = descriptor.atIndex(1)?.booleanValue ?? false
+        updatedState.isPlaying = descriptor.atIndex(2)?.booleanValue ?? false
+        updatedState.title = descriptor.atIndex(3)?.stringValue ?? "Unknown"
+        updatedState.artist = descriptor.atIndex(4)?.stringValue ?? "Unknown"
+        updatedState.album = descriptor.atIndex(5)?.stringValue ?? "Unknown"
+        updatedState.artwork = descriptor.atIndex(6)?.data as Data?
         self.playbackState = updatedState
     }
     
@@ -107,9 +108,9 @@ class AppleMusicController: MediaControllerProtocol {
                     set artData to ""
                 end try
                 
-                return {playerState, currentTrackName, currentTrackArtist, currentTrackAlbum, artData}
+                return {true, playerState, currentTrackName, currentTrackArtist, currentTrackAlbum, artData}
             on error
-                return {false, "Not Playing", "Unknown", "Unknown", ""}
+                return {false, false, "Not Playing", "Unknown", "Unknown", ""}
             end try
         end tell
         """

@@ -68,15 +68,17 @@ class SpotifyController: MediaControllerProtocol {
     
     func updatePlaybackInfo() async {
         guard let descriptor = try? await fetchPlaybackInfoAsync() else { return }
-        guard descriptor.numberOfItems >= 5 else { return }
+        guard descriptor.numberOfItems >= 6 else { return }
         
-        let isPlaying = descriptor.atIndex(1)?.booleanValue ?? false
-        let currentTrack = descriptor.atIndex(2)?.stringValue ?? "Unknown"
-        let currentTrackArtist = descriptor.atIndex(3)?.stringValue ?? "Unknown"
-        let currentTrackAlbum = descriptor.atIndex(4)?.stringValue ?? "Unknown"
-        let artworkURL = descriptor.atIndex(5)?.stringValue ?? ""
+        let hasMedia = descriptor.atIndex(1)?.booleanValue ?? false
+        let isPlaying = descriptor.atIndex(2)?.booleanValue ?? false
+        let currentTrack = descriptor.atIndex(3)?.stringValue ?? "Unknown"
+        let currentTrackArtist = descriptor.atIndex(4)?.stringValue ?? "Unknown"
+        let currentTrackAlbum = descriptor.atIndex(5)?.stringValue ?? "Unknown"
+        let artworkURL = descriptor.atIndex(6)?.stringValue ?? ""
         
         var state = PlaybackState(
+            hasMedia: hasMedia,
             bundleIdentifier: "com.spotify.client",
             isPlaying: isPlaying,
             title: currentTrack,
@@ -141,9 +143,9 @@ class SpotifyController: MediaControllerProtocol {
                 set currentTrackArtist to artist of current track
                 set currentTrackAlbum to album of current track
                 set artworkURL to artwork url of current track
-                return {playerState, currentTrackName, currentTrackArtist, currentTrackAlbum, artworkURL}
+                return {true, playerState, currentTrackName, currentTrackArtist, currentTrackAlbum, artworkURL}
             on error
-                return {false, "Unknown", "Unknown", "Unknown", ""}
+                return {false, false, "Unknown", "Unknown", "Unknown", ""}
             end try
         end tell
         """

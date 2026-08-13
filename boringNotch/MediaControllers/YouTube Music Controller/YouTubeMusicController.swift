@@ -74,7 +74,7 @@ final class YouTubeMusicController: MediaControllerProtocol {
         do {
             let token = try await authManager.authenticate()
             let response = try await httpClient.getPlaybackInfo(token: token)
-            await updatePlaybackState(with: response)
+            await updatePlaybackState(with: response, replacesCurrentState: true)
         } catch YouTubeMusicError.authenticationRequired {
             await authManager.invalidateToken()
         } catch {
@@ -180,7 +180,7 @@ final class YouTubeMusicController: MediaControllerProtocol {
     private func handleWebSocketMessage(_ data: Data) async {
         guard let message = WebSocketMessage(from: data) else {
             if let response = try? JSONDecoder().decode(PlaybackResponse.self, from: data) {
-                await updatePlaybackState(with: response)
+                await updatePlaybackState(with: response, replacesCurrentState: false)
             }
             return
         }
@@ -188,7 +188,7 @@ final class YouTubeMusicController: MediaControllerProtocol {
         case .playerInfo, .videoChanged, .playerStateChanged:
             if let data = message.extractData(),
                let response = PlaybackResponse.from(websocketData: data) {
-                await updatePlaybackState(with: response)
+                await updatePlaybackState(with: response, replacesCurrentState: false)
             }
         }
     }
@@ -255,13 +255,19 @@ final class YouTubeMusicController: MediaControllerProtocol {
         }
     }
     
-    private func updatePlaybackState(with response: PlaybackResponse) async {
+    private func updatePlaybackState(
+        with response: PlaybackResponse,
+        replacesCurrentState: Bool
+    ) async {
         var newState = playbackState
         
         newState.isPlaying = !response.isPaused
 
         if let title = response.title {
             newState.title = title
+            newState.hasMedia = !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        } else if replacesCurrentState {
+            newState.hasMedia = false
         }
 
         if let artist = response.artist {

@@ -93,6 +93,17 @@ enum NowPlayingStateReducer {
                 ?? ""
         }
 
+        if update.diff != true {
+            next.hasMedia = payload.title != nil
+                && payload.playing != nil
+                && payload.bundleIdentifier != nil
+        } else if (payload.containsTitle && payload.title == nil)
+            || (payload.containsPlaying && payload.playing == nil)
+            || (payload.containsBundleIdentifier && payload.bundleIdentifier == nil)
+        {
+            next.hasMedia = false
+        }
+
         return next
     }
 }

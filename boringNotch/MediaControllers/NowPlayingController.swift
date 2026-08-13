@@ -122,44 +122,6 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
     }
 }
 
-private enum MediaRemoteCommand: Int, Sendable {
-    case play = 0
-    case pause = 1
-    case togglePlayPause = 2
-    case next = 4
-    case previous = 5
-}
-
-private actor MediaRemoteCommandSender {
-    private let mediaRemoteBundle: CFBundle
-    private let sendCommand: @convention(c) (Int, AnyObject?) -> Void
-
-    init?() {
-        guard
-            let bundle = CFBundleCreate(
-                kCFAllocatorDefault,
-                NSURL(fileURLWithPath: "/System/Library/PrivateFrameworks/MediaRemote.framework")
-            ),
-            let functionPointer = CFBundleGetFunctionPointerForName(
-                bundle,
-                "MRMediaRemoteSendCommand" as CFString
-            )
-        else {
-            return nil
-        }
-
-        mediaRemoteBundle = bundle
-        sendCommand = unsafeBitCast(
-            functionPointer,
-            to: (@convention(c) (Int, AnyObject?) -> Void).self
-        )
-    }
-
-    func send(_ command: MediaRemoteCommand) {
-        sendCommand(command.rawValue, nil)
-    }
-}
-
 actor JSONLinesPipeHandler {
     private let pipe: Pipe
     private let fileHandle: FileHandle
